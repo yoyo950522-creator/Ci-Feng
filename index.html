@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>《詞鋒破陣》v4.0 — 群英風華與水墨絕技版</title>
+  <title>《詞鋒破陣》v4.3 — 宋詞典據校訂與系統修正版</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
   <style>
@@ -133,6 +133,7 @@
             <span id="shieldStatusText">就緒</span>
           </div>
           <div id="poetBuffBadge" class="hidden items-center gap-0.5 text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-900/15 text-amber-950 border border-amber-700/30"></div>
+          <div id="relicsHudContainer" class="hidden items-center gap-1 pl-1 border-l border-stone-400/70"></div>
         </div>
 
         <!-- 中：波數與倒數 -->
@@ -305,6 +306,7 @@
       <div class="bg-white/60 rounded-xl p-3 border border-stone-300 text-left mb-4 text-xs space-y-2">
         <div id="endStatsExtra" class="text-stone-700"></div>
         <div id="endHighlightRow" class="text-[11px] font-bold text-[#b33a2b] bg-red-900/10 px-2 py-1 rounded"></div>
+        <div id="endRelicsSummary" class="flex flex-wrap gap-1"></div>
         <div id="endSlotsSummary" class="flex flex-wrap gap-1"></div>
         <div id="endDamageBreakdown" class="space-y-1.5 max-h-32 overflow-y-auto pt-1.5 border-t border-stone-300"></div>
       </div>
@@ -352,7 +354,8 @@
       <div id="ruleBody" class="overflow-y-auto space-y-2 text-xs text-stone-800 leading-relaxed">
         <p><strong>・朱印 3 命與無敵盾：</strong>生命固定 3 點（單局最多恢復 3 次）。持有絕唱「一蓑煙雨任平生」每 30 秒生成 1 層無敵盾優先抵傷。</p>
         <p><strong>・6 格詞箋與 1 級替換：</strong>最多裝備 6 張詞句卡（最高 3 級）。滿 6 格替換時新卡一律從 1 級開始。每局初始 2 次重抽。</p>
-        <p><strong>・八大意象羈絆：</strong>詞人天賦 + 持有詞句卡數（1 張計 1 點），達門檻解鎖流派強化（多數意象為 2 / 4 / 6 點；杯酒為 2 / 3 / 4 點；明月、霜雪、金戈、離愁為 2 / 4 / 5 點，詳見「意象總覽」），湊齊指定雙意象可覺醒交匯技。</p>
+        <p><strong>・八大意象羈絆：</strong>詞人天賦 + 持有詞句卡數（1 張計 1 點），達 2 / 4 / 6 點解鎖流派強化，湊齊指定雙意象可覺醒交匯技。</p>
+        <p><strong>・首領秘寶（最多 3 件）：</strong>每逢首領波（第 3、6、9…波）擊殺首領必掉落秘寶，最多持有 3 件，重複拾取同一秘寶可無限疊級。</p>
       </div>
     </div>
   </div>
@@ -362,7 +365,7 @@
   'use strict';
 
   /* ============================================================================
-   * 一、 靜態資料表（六大詞人專屬外觀配置、24 張宋詞名篇詞句卡（現增為 27 張）、八大意象）
+   * 一、 靜態資料表（六大詞人專屬外觀配置、27 張宋詞名篇詞句卡、八大意象）
    * ============================================================================ */
 
   const IMAGERY_LIST = ['風雨', '明月', '江海', '霜雪', '杯酒', '金戈', '離愁', '孤舟'];
@@ -378,40 +381,34 @@
     '孤舟': { color: '#2f855a', bg: '#f0fff4', desc: '2點：移速+12%｜4點：對孤立目標傷+30%｜6點：每2.4s孤影斬首領/高血怪' }
   };
 
-  // 各意象解鎖 2 / 4 / 6 境所需點數（依該意象實際可取得的詞句卡數量調整，確保每個意象的最高境界都拿得到）
+  // 八大意象統一 2 / 4 / 6 境門檻（詞人天賦 1 點 + 最多 5 張同意象詞句卡 = 6 點圓滿）
   const TIER_REQ = {
     '風雨': [2, 4, 6], '江海': [2, 4, 6], '孤舟': [2, 4, 6],
-    '明月': [2, 4, 5], '霜雪': [2, 4, 5], '金戈': [2, 4, 5], '離愁': [2, 4, 5],
-    '杯酒': [2, 3, 4]
+    '明月': [2, 4, 6], '霜雪': [2, 4, 6], '金戈': [2, 4, 6],
+    '離愁': [2, 4, 6], '杯酒': [2, 4, 6]
   };
-  // 描述文字中的「4點」「6點」改為該意象實際門檻
-  Object.keys(IMAGERY_META).forEach(tag => {
-    const q = TIER_REQ[tag];
-    IMAGERY_META[tag].desc = IMAGERY_META[tag].desc
-      .replace('4點：', `${q[1]}點：`).replace('6點：', `${q[2]}點：`);
-  });
 
   const DUAL_SYNERGIES = [
-    { id: 'moon_wine', name: '誰共我，醉明月', src: '辛棄疾〈賀新郎·別茂嘉十二弟〉', req: { '明月': 2, '杯酒': 2 }, desc: '召喚水墨分身協戰（複製主動攻擊卡 45% 傷害）。' },
+    { id: 'moon_wine', name: '誰共我，醉明月', src: '辛棄疾〈賀新郎·甚矣吾衰矣〉（詞句：誰共我，醉明月）', req: { '明月': 2, '杯酒': 2 }, desc: '召喚水墨分身協戰（複製主動攻擊卡 45% 傷害）。' },
     { id: 'iron_ice', name: '駕長車踏破賀蘭山缺', src: '岳飛〈滿江紅·怒髮衝冠〉', req: { '金戈': 2, '霜雪': 2 }, desc: '移動留下 2.8 秒冰封軌跡，施加寒意與冰霜傷害。' },
     { id: 'rain_halberd', name: '瀟瀟雨歇', src: '岳飛〈滿江紅·怒髮衝冠〉', req: { '金戈': 2, '風雨': 2 }, desc: '施放震波、劈砍、衝陣類詞句時，額外射出一枚穿透雨箭追擊最近敵人。' },
-    { id: 'wind_sorrow', name: '更能消幾番風雨', src: '辛棄疾〈摸魚兒·淳熙己亥…〉', req: { '風雨': 2, '離愁': 2 }, desc: '離愁目標死亡觸發連鎖墨雨箭並傳染 DOT。' }
+    { id: 'wind_sorrow', name: '更能消幾番風雨', src: '辛棄疾〈摸魚兒·更能消幾番風雨〉', req: { '風雨': 2, '離愁': 2 }, desc: '離愁目標死亡觸發連鎖墨雨箭並傳染 DOT。' }
   ];
 
   const WORD_CARDS = [
     { id: 'da_jiang', name: '江海寄餘生', short: '江海', rarity: 2, tags: ['江海'], type: 'wave', fx: 'wave_crest', cd: 1.95, dmg: 44, radius: 36, waveLife: 0.75, knockback: 220, color: '#2c7a7b', src: '蘇軾〈臨江仙·夜歸臨皋〉', desc: '朝最近敵向推出一道江水浪頭，擊退並沖刷路徑敵人。' },
-    { id: 'que_yue', name: '缺月掛疏桐', short: '缺月', rarity: 1, tags: ['明月'], type: 'projectile', fx: 'crescent', cd: 1.15, dmg: 29, speed: 440, pierce: 2, color: '#c59b27', src: '蘇軾〈卜算子·缺月掛疏桐〉', desc: '射出清冷穿透月光波，3級改為雙發月光。' },
+    { id: 'que_yue', name: '缺月掛疏桐', short: '缺月', rarity: 1, tags: ['明月', '孤舟'], type: 'projectile', fx: 'crescent', cd: 1.15, dmg: 29, speed: 440, pierce: 2, color: '#c59b27', src: '蘇軾〈卜算子·黃州定慧院寓居作〉', desc: '射出清冷穿透月光波，3級改為雙發月光。' },
     { id: 'qian_li', name: '千里共嬋娟', short: '嬋娟', rarity: 3, tags: ['明月', '江海'], type: 'moon_domain', fx: 'moon_halo', cd: 2.95, dmg: 48, radius: 118, duration: 2.9, color: '#d69e2e', src: '蘇軾〈水調歌頭·明月幾時有〉', desc: '展開隨身月華光環周期震盪，並微幅縮減全冷卻。' },
-    { id: 'leng_leng', name: '冷冷清清', short: '冷清', rarity: 2, tags: ['離愁'], type: 'zone', fx: 'sorrow_mist', cd: 2.85, dmg: 22, radius: 78, duration: 3.2, color: '#553c9a', src: '李清照〈聲聲慢·尋尋覓覓〉', desc: '在敵群處生成霜愁寒域，減速並持續造成離愁DOT。' },
+    { id: 'leng_leng', name: '冷冷清清', short: '冷清', rarity: 2, tags: ['離愁', '杯酒'], type: 'zone', fx: 'sorrow_mist', cd: 2.85, dmg: 22, radius: 78, duration: 3.2, color: '#553c9a', src: '李清照〈聲聲慢·尋尋覓覓〉', desc: '在敵群處生成霜愁寒域，減速並持續造成離愁DOT。' },
     { id: 'lv_fei', name: '梧桐更兼細雨', short: '細雨', rarity: 1, tags: ['風雨', '離愁'], type: 'dot_dart', fx: 'rain_needle', cd: 1.12, dmg: 18, dotDmg: 19, dotDur: 3.0, speed: 410, color: '#805ad5', src: '李清照〈聲聲慢·尋尋覓覓〉', desc: '射出細雨墨彈，命中附加離愁持續掉血。' },
-    { id: 'jian_bu_duan', name: '執手相看淚眼', short: '執手', rarity: 3, tags: ['離愁'], type: 'tether', fx: 'silk_vortex', cd: 2.50, dmg: 30, dotDmg: 32, radius: 108, color: '#6b46c1', src: '柳永〈雨霖鈴〉', desc: '以墨絲將小範圍敵群向中心聚攏並擴散 DOT。' },
+    { id: 'jian_bu_duan', name: '執手相看淚眼', short: '執手', rarity: 3, tags: ['離愁', '孤舟'], type: 'tether', fx: 'silk_vortex', cd: 2.50, dmg: 30, dotDmg: 32, radius: 108, color: '#6b46c1', src: '柳永〈雨霖鈴·寒蟬淒切〉', desc: '以墨絲將小範圍敵群向中心聚攏並擴散 DOT。' },
     { id: 'zui_li', name: '把吳鉤看了', short: '吳鉤', rarity: 2, tags: ['金戈'], type: 'slash', fx: 'blade_arc', cd: 1.38, dmg: 52, radius: 82, color: '#b33a2b', src: '辛棄疾〈水龍吟·登建康賞心亭〉', desc: '向前方揮出赤紅劍氣劈砍近身敵群。' },
     { id: 'chui_jiao', name: '怒髮衝冠', short: '衝冠', rarity: 1, tags: ['金戈', '風雨'], type: 'nova', fx: 'ink_shock', cd: 1.85, dmg: 34, radius: 82, knockback: 185, color: '#c53030', src: '岳飛〈滿江紅·怒髮衝冠〉', desc: '怒髮衝冠，迸發近身震波，震退貼身宦官。' },
-    { id: 'qi_tun', name: '氣吞萬里如虎', short: '如虎', rarity: 3, tags: ['金戈'], type: 'tiger_charge', fx: 'tiger_wave', cd: 2.75, dmg: 82, radius: 48, waveLife: 0.80, color: '#9b2c2c', src: '辛棄疾〈永遇樂·京口北固亭懷古〉', desc: '猛虎鐵騎衝擊波橫掃前方，3級斬殺縮短全冷卻。' },
-    { id: 'jin_ge', name: '金戈鐵馬', short: '鐵馬', rarity: 1, tags: ['金戈'], type: 'projectile', fx: 'iron_lance', cd: 1.35, dmg: 26, speed: 520, pierce: 4, color: '#9b2c2c', src: '辛棄疾〈永遇樂·京口北固亭懷古〉', desc: '射出高速鐵槍，穿透多名敵人。' },
-    { id: 'yang_liu', name: '楊柳岸曉風殘月', short: '殘月', rarity: 2, tags: ['明月', '孤舟'], type: 'orbit', fx: 'orbit_moon', cd: 0.20, dmg: 24, orbitRadius: 70, color: '#c59b27', src: '柳永〈雨霖鈴〉', desc: '召喚殘月繞身旋轉切割近身敵人。' },
-    { id: 'mu_ai', name: '暮靄沉沉楚天闊', short: '暮靄', rarity: 1, tags: ['孤舟', '江海'], type: 'expanding_ring', fx: 'mist_ring', cd: 2.25, dmg: 29, radius: 104, color: '#2c3e50', src: '柳永〈雨霖鈴〉', desc: '釋放暮色氣浪掃蕩周圍，並微幅提升全範圍。' },
-    { id: 'jin_xiao', name: '今宵酒醒何處', short: '酒醒', rarity: 3, tags: ['孤舟', '杯酒'], type: 'phantom_strike', fx: 'cross_slash', cd: 2.00, dmg: 74, color: '#2b6cb0', src: '柳永〈雨霖鈴〉', desc: '高爆發孤影連斬，優先鎖定首領或高血目標。' },
+    { id: 'qi_tun', name: '氣吞萬里如虎', short: '如虎', rarity: 3, tags: ['金戈', '江海'], type: 'tiger_charge', fx: 'tiger_wave', cd: 2.75, dmg: 82, radius: 48, waveLife: 0.80, color: '#9b2c2c', src: '辛棄疾〈永遇樂·千古江山〉', desc: '猛虎鐵騎衝擊波橫掃前方，3級斬殺縮短全冷卻。' },
+    { id: 'jin_ge', name: '金戈鐵馬', short: '鐵馬', rarity: 1, tags: ['金戈', '霜雪'], type: 'projectile', fx: 'iron_lance', cd: 1.35, dmg: 26, speed: 520, pierce: 4, color: '#9b2c2c', src: '辛棄疾〈永遇樂·千古江山〉', desc: '射出高速鐵槍，穿透多名敵人。' },
+    { id: 'yang_liu', name: '楊柳岸曉風殘月', short: '殘月', rarity: 2, tags: ['明月', '孤舟'], type: 'orbit', fx: 'orbit_moon', cd: 0.20, dmg: 24, orbitRadius: 70, color: '#c59b27', src: '柳永〈雨霖鈴·寒蟬淒切〉', desc: '召喚殘月繞身旋轉切割近身敵人。' },
+    { id: 'mu_ai', name: '暮靄沉沉楚天闊', short: '暮靄', rarity: 1, tags: ['孤舟', '江海'], type: 'expanding_ring', fx: 'mist_ring', cd: 2.25, dmg: 29, radius: 104, color: '#2c3e50', src: '柳永〈雨霖鈴·寒蟬淒切〉', desc: '釋放暮色氣浪掃蕩周圍，並微幅提升全範圍。' },
+    { id: 'jin_xiao', name: '今宵酒醒何處', short: '酒醒', rarity: 3, tags: ['孤舟', '杯酒'], type: 'phantom_strike', fx: 'cross_slash', cd: 2.00, dmg: 74, color: '#2b6cb0', src: '柳永〈雨霖鈴·寒蟬淒切〉', desc: '高爆發孤影連斬，優先鎖定首領或高血目標。' },
     { id: 'wu_ke', name: '無可奈何花落去', short: '花落', rarity: 1, tags: ['風雨', '離愁'], type: 'scatter', fx: 'petal', cd: 1.45, dmg: 20, count: 5, color: '#b83280', src: '晏殊〈浣溪沙·一曲新詞酒一杯〉', desc: '朝四周散射落花彈幕，附帶易傷破綻。' },
     { id: 'si_ceng', name: '似曾相識燕歸來', short: '燕歸', rarity: 2, tags: ['風雨', '孤舟'], type: 'boomerang', fx: 'swallow', cd: 1.72, dmg: 33, color: '#319795', src: '晏殊〈浣溪沙·一曲新詞酒一杯〉', desc: '釋放燕形迴旋飛刃飛出折返，貫穿路徑敵人。' },
     { id: 'zuo_ye', name: '漸霜風淒緊', short: '霜風', rarity: 3, tags: ['風雨', '霜雪'], type: 'west_wind', fx: 'gale_ring', cd: 3.00, dmg: 64, radius: 190, color: '#38b2ac', src: '柳永〈八聲甘州·對瀟瀟暮雨灑江天〉', desc: '颳起霜風席捲周圍，對負面狀態敵人雙倍傷。' },
@@ -420,12 +417,12 @@
     { id: 'ba_jiu', name: '把酒問青天', short: '把酒', rarity: 2, tags: ['杯酒', '明月'], type: 'wine_bomb', fx: 'wine_splash', cd: 2.30, dmg: 44, radius: 70, color: '#dd6b20', src: '蘇軾〈水調歌頭·明月幾時有〉', desc: '朝敵群拋出爆炸酒樽；3級擊殺首領機率回 1 命。' },
     { id: 'ye_yin', name: '夜飲東坡醒復醉', short: '夜飲', rarity: 1, tags: ['杯酒', '孤舟'], type: 'wine_bomb', fx: 'wine_splash', cd: 2.0, dmg: 32, radius: 62, color: '#dd6b20', src: '蘇軾〈臨江仙·夜歸臨皋〉', desc: '朝敵群拋出酒樽，落地濺開酒浪。' },
     { id: 'yi_qu', name: '一曲新詞酒一杯', short: '新詞', rarity: 2, tags: ['杯酒', '離愁'], type: 'projectile', fx: 'wine_drop', cd: 1.25, dmg: 25, speed: 400, pierce: 1, color: '#dd6b20', src: '晏殊〈浣溪沙·一曲新詞酒一杯〉', desc: '射出一滴醇酒，酒香穿敵而過。' },
-    { id: 'jing_tao', name: '凍雲黯淡天氣', short: '凍雲', rarity: 3, tags: ['江海', '霜雪'], type: 'ice_wave', fx: 'ice_crest', cd: 2.55, dmg: 66, radius: 44, waveLife: 0.80, color: '#2b6cb0', src: '柳永〈夜半樂·凍雲黯淡天氣〉', desc: '推出冰寒浪頭沖刷敵人並疊加寒意；3級四向齊發。' },
+    { id: 'jing_tao', name: '凍雲黯淡天氣', short: '凍雲', rarity: 3, tags: ['霜雪', '杯酒'], type: 'ice_wave', fx: 'ice_crest', cd: 2.55, dmg: 66, radius: 44, waveLife: 0.80, color: '#2b6cb0', src: '柳永〈夜半樂·凍雲黯淡天氣〉', desc: '推出冰寒浪頭沖刷敵人並疊加寒意；3級四向齊發。' },
     { id: 'chun_jiang', name: '對瀟瀟暮雨灑江天', short: '暮雨', rarity: 1, tags: ['江海', '風雨'], type: 'bounce_ripple', fx: 'ripple_orb', cd: 1.32, dmg: 25, bounces: 3, color: '#2b6cb0', src: '柳永〈八聲甘州·對瀟瀟暮雨灑江天〉', desc: '射出彈跳水紋波在敵群間連續彈射。' },
-    { id: 'qian_shan', name: '揀盡寒枝不肯棲', short: '寒枝', rarity: 1, tags: ['霜雪', '孤舟'], type: 'frost_bolt', fx: 'ice_shard', cd: 1.22, dmg: 27, chill: 1, color: '#3182ce', src: '蘇軾〈卜算子·缺月掛疏桐〉', desc: '高速射出寒枝冰針，命中疊加寒意層數。' },
-    { id: 'bing_hu', name: '冰肌玉骨', short: '冰肌', rarity: 2, tags: ['霜雪', '明月'], type: 'frost_pillar', fx: 'frost_burst', cd: 2.40, dmg: 42, radius: 80, chill: 2, color: '#4299e1', src: '蘇軾〈洞仙歌·冰肌玉骨〉', desc: '降下冰柱重創敵群並施加寒意。' },
-    { id: 'tie_ma', name: '易水蕭蕭西風冷', short: '易水', rarity: 3, tags: ['金戈', '霜雪'], type: 'frost_cavalry', fx: 'frost_wave', cd: 2.65, dmg: 70, radius: 46, waveLife: 0.80, chill: 2, color: '#2c5282', src: '辛棄疾〈賀新郎·別茂嘉十二弟〉', desc: '壯士衝陣並留下寒霜路徑。' },
-    { id: 'gu_fan', name: '千里煙波', short: '煙波', rarity: 2, tags: ['孤舟', '江海'], type: 'pierce_blade', fx: 'water_lance', cd: 1.62, dmg: 36, radius: 24, pierce: 6, color: '#2c7a7b', src: '柳永〈雨霖鈴〉', desc: '射出穿透煙波水刃，每穿透一敵傷害 +10%。' }
+    { id: 'qian_shan', name: '揀盡寒枝不肯棲', short: '寒枝', rarity: 1, tags: ['霜雪', '孤舟'], type: 'frost_bolt', fx: 'ice_shard', cd: 1.22, dmg: 27, chill: 1, color: '#3182ce', src: '蘇軾〈卜算子·黃州定慧院寓居作〉', desc: '高速射出寒枝冰針，命中疊加寒意層數。' },
+    { id: 'bing_hu', name: '冰肌玉骨', short: '冰肌', rarity: 2, tags: ['霜雪', '明月'], type: 'frost_pillar', fx: 'frost_burst', cd: 2.40, dmg: 42, radius: 80, chill: 2, color: '#4299e1', src: '蘇軾〈洞仙歌·冰肌玉骨〉（全句：冰肌玉骨，自清涼無汗）', desc: '降下冰柱重創敵群並施加寒意。' },
+    { id: 'tie_ma', name: '易水蕭蕭西風冷', short: '易水', rarity: 3, tags: ['金戈', '霜雪'], type: 'frost_cavalry', fx: 'frost_wave', cd: 2.65, dmg: 70, radius: 46, waveLife: 0.80, chill: 2, color: '#2c5282', src: '辛棄疾〈賀新郎·別茂嘉十二弟〉（全句：易水蕭蕭西風冷，滿座衣冠似雪）', desc: '壯士衝陣並留下寒霜路徑。' },
+    { id: 'gu_fan', name: '千里煙波', short: '煙波', rarity: 2, tags: ['孤舟', '江海'], type: 'pierce_blade', fx: 'water_lance', cd: 1.62, dmg: 36, radius: 24, pierce: 6, color: '#2c7a7b', src: '柳永〈雨霖鈴·寒蟬淒切〉', desc: '射出穿透煙波水刃，每穿透一敵傷害 +10%。' }
   ];
 
   // 六大詞人專屬配色、法寶與服飾細節
@@ -471,6 +468,51 @@
       signatureCardId: 'chui_jiao', initTags: { '金戈': 1, '風雨': 1 },
       passiveName: '精忠', passiveDesc: '受創後 4 秒內全傷害 +35%。',
       color: '#7f1d1d', robeTrim: '#e2e8f0', speed: 198, pickupRange: 76
+    }
+  ];
+
+
+  // 王關專屬秘寶（最多持有 3 件，重複拾取可無限升級）
+  const BOSS_RELICS = [
+    {
+      id: 'relic_seal',
+      name: '傳國玉璽印',
+      icon: '💠',
+      color: '#c59b27',
+      desc: '全詞句傷害 +18%/級，暴擊率 +6%/級',
+      statText: (lv) => `全傷 +${lv * 18}%｜暴擊 +${lv * 6}%`
+    },
+    {
+      id: 'relic_brush',
+      name: '太史狼毫筆',
+      icon: '🖌️',
+      color: '#2b6cb0',
+      desc: '全冷卻縮減 +8%/級，技能範圍 +12%/級',
+      statText: (lv) => `冷卻 -${lv * 8}%｜範圍 +${lv * 12}%`
+    },
+    {
+      id: 'relic_gourd',
+      name: '東坡赤玉葫',
+      icon: '🍶',
+      color: '#b33a2b',
+      desc: '每級額外 +1 額外彈道/衝擊波，移速 +8%/級',
+      statText: (lv) => `彈道 +${lv}｜移速 +${lv * 8}%`
+    },
+    {
+      id: 'relic_mirror',
+      name: '秦淮照妖鏡',
+      icon: '🔮',
+      color: '#6b46c1',
+      desc: '每 5 秒震爆全場並對敵造成 60×級數 傷害，拾取範圍 +25/級',
+      statText: (lv) => `5s震爆 ${lv * 60}傷｜拾取 +${lv * 25}`
+    },
+    {
+      id: 'relic_banner',
+      name: '武穆精忠旗',
+      icon: '🚩',
+      color: '#2f855a',
+      desc: '生命上限 +1（首獲回 1 命），對首領傷害 +22%/級',
+      statText: (lv) => `血上限 +${lv}｜對王傷 +${lv * 22}%`
     }
   ];
 
@@ -583,6 +625,8 @@
       },
 
       slots: [{ cardId: sigCard.id, level: 1, timer: 0.35, maxCd: sigCard.cd }],
+      relics: [], // 最多 3 件王關秘寶：{ id, level }
+      relicMirrorTimer: 5.0,
       synergyBoosts: {},
       imageryCounts: {},
       activeSynergies: {},
@@ -598,7 +642,7 @@
 
       wave: 1,
       wavePhase: 'COMBAT',
-      waveTimer: 45,
+      waveTimer: 28,
       spawnTimer: 0,
       spawnPausedByCap: false,
       bossSpawnedThisWave: false,
@@ -748,8 +792,15 @@
     return `《${map1[t1] || '滿江紅'}・${map2[t2] || '破陣'}》`;
   }
 
+  function getRelicLv(r, id) {
+    if (!r || !r.relics) return 0;
+    const found = r.relics.find(x => x.id === id);
+    return found ? found.level : 0;
+  }
+
   function getAtkMult(r) {
     let bonus = r.player.atkBonus;
+    bonus += getRelicLv(r, 'relic_seal') * 0.18;
     if (r.activeSynergies['杯酒'] >= 6) bonus += 0.30;
     if (r.player.hasteTimer > 0) bonus += 0.25;
     if (r.player.yueBuffTimer > 0) bonus += 0.35;
@@ -759,26 +810,28 @@
 
   function getAreaMult(r) {
     let bonus = r.player.areaBonus;
+    bonus += getRelicLv(r, 'relic_brush') * 0.12;
     if (r.activeSynergies['明月'] >= 2) bonus += 0.15;
     const muSlot = r.slots.find(s => s.cardId === 'mu_ai');
     if (muSlot) bonus += muSlot.level === 1 ? 0.08 : (muSlot.level === 2 ? 0.14 : 0.20);
     if (r.activeSynergies['明月']) bonus += (r.synergyBoosts['明月'] || 0) * 0.10;
     if (r.poet.id === 'xinqiji') bonus += r.player.xinCombo * 0.015;
-    return 1 + Math.min(1.0, bonus);
+    return 1 + Math.min(1.8, bonus);
   }
 
   function getCdMult(r) {
     let red = r.player.cdReduction;
+    red += getRelicLv(r, 'relic_brush') * 0.08;
     if (r.activeSynergies['明月'] >= 6) red += 0.15;
     if (r.activeSynergies['杯酒'] >= 6) red += 0.20;
     const qlSlot = r.slots.find(s => s.cardId === 'qian_li');
     if (qlSlot) red += qlSlot.level === 1 ? 0.08 : (qlSlot.level === 2 ? 0.12 : 0.16);
-    return 1 - Math.min(0.50, red);
+    return 1 - Math.min(0.65, red);
   }
 
   function getMoveSpeed(r) {
     const p = r.player;
-    let bonus = p.moveSpeedBonus;
+    let bonus = p.moveSpeedBonus + getRelicLv(r, 'relic_gourd') * 0.08;
     if (r.activeSynergies['孤舟'] >= 2) bonus += 0.12;
     if (r.activeSynergies['孤舟']) bonus += (r.synergyBoosts['孤舟'] || 0) * 0.05;
     const zhuSlot = r.slots.find(s => s.cardId === 'zhu_zhang');
@@ -860,6 +913,27 @@
 
     const chosen = [];
     const temp = [...pool];
+
+    // 當詞牌已滿 6 張時，升級必出至少一張「可直接提升戰力的牌」（優先直接升級現有未滿級詞牌；若全滿3級則必出直接增傷/意象增幅牌）
+    if (isFull && temp.length > 0) {
+      const directUpgradeCards = temp.filter(item => item.kind === 'UPGRADE_CARD');
+      const directPowerPool = directUpgradeCards.length > 0
+        ? directUpgradeCards
+        : temp.filter(item => item.kind === 'SYNERGY_BOOST' || (item.kind === 'STAT_BOOST' && (item.id === 'stat_atk' || item.id === 'stat_cd')));
+      if (directPowerPool.length > 0) {
+        const sumD = directPowerPool.reduce((acc, item) => acc + item.weight, 0);
+        let rRoll = Math.random() * sumD;
+        let picked = directPowerPool[0];
+        for (let i = 0; i < directPowerPool.length; i++) {
+          rRoll -= directPowerPool[i].weight;
+          if (rRoll <= 0) { picked = directPowerPool[i]; break; }
+        }
+        chosen.push(picked);
+        const remIdx = temp.indexOf(picked);
+        if (remIdx !== -1) temp.splice(remIdx, 1);
+      }
+    }
+
     while (chosen.length < 3 && temp.length > 0) {
       const sumW = temp.reduce((acc, item) => acc + item.weight, 0);
       let roll = Math.random() * sumW;
@@ -870,6 +944,21 @@
       }
       chosen.push(temp[idx]);
       temp.splice(idx, 1);
+    }
+
+    // 保底機制：當所有詞句與增幅皆已滿級時，提供無限疊加的「文心圓滿」，避免空窗卡死
+    while (chosen.length < 3) {
+      chosen.push({
+        kind: 'STAT_BOOST',
+        id: `stat_zenith_${chosen.length}`,
+        stat: {
+          id: 'stat_zenith',
+          name: '文心圓滿',
+          desc: '全詞句傷害 +10%、全冷卻縮減 +5%',
+          apply: (ro) => { ro.player.atkBonus += 0.10; ro.player.cdReduction += 0.05; }
+        },
+        weight: 1
+      });
     }
 
     r.lastOfferedIds = chosen.map(c => c.id);
@@ -1049,9 +1138,9 @@
    * ============================================================================ */
 
   function getWaveDuration(wave) {
-    if (wave <= 3) return 45;
-    if (wave <= 6) return 60;
-    return 75;
+    if (wave <= 3) return 28;
+    if (wave <= 6) return 42;
+    return 55;
   }
 
   function getWavePreviewText(waveNum) {
@@ -1238,12 +1327,14 @@
       if (!hasNeighbor) dmg *= (1.30 * isoBoost);
     }
 
-    if (r.activeSynergies['金戈'] >= 2) {
-      const critChance = 0.15 + (r.synergyBoosts['金戈'] || 0) * 0.06;
-      if (Math.random() < critChance) {
-        dmg *= 1.65;
-        isCrit = true;
-      }
+    const sealLv = getRelicLv(r, 'relic_seal');
+    const bannerLv = getRelicLv(r, 'relic_banner');
+    if (enemy.isBoss && bannerLv > 0) dmg *= (1 + bannerLv * 0.22);
+
+    const baseCrit = (r.activeSynergies['金戈'] >= 2 ? 0.15 + (r.synergyBoosts['金戈'] || 0) * 0.06 : 0) + sealLv * 0.06;
+    if (baseCrit > 0 && Math.random() < baseCrit) {
+      dmg *= 1.65;
+      isCrit = true;
     }
 
     const finalDmg = Math.max(1, dmg);
@@ -1342,10 +1433,12 @@
     }
 
     if (r.poet.id === 'liqingzhao' && enemy.dotTimer > 0) {
+      const fallbackSorrow = r.slots.find(s => ['leng_leng', 'lv_fei', 'jian_bu_duan', 'wu_ke', 'yi_qu'].includes(s.cardId));
       r.zones.push({
         kind: 'ink_stain', x: enemy.x, y: enemy.y, radius: 42, life: 2.5,
         dmg: 16 * getAtkMult(r), tickTimer: 0.5, tags: ['離愁'],
-        sourceCardId: 'leng_leng', color: 'rgba(45, 35, 65, 0.34)'
+        sourceCardId: enemy.dotSourceId || (fallbackSorrow ? fallbackSorrow.cardId : 'leng_leng'),
+        color: 'rgba(45, 35, 65, 0.34)'
       });
     }
 
@@ -1355,10 +1448,24 @@
 
     r.pickups.push({ kind: 'xp', x: enemy.x, y: enemy.y, value: enemy.xp, radius: enemy.isBoss ? 10 : 6 });
 
-    const soupChance = enemy.isBoss ? 0.35 : 0.018;
-    if (Math.random() < soupChance) {
+    if (enemy.isBoss) {
+      // 王關擊殺必定掉落特殊秘寶（若已滿 3 種，則從已持有的 3 種中隨機掉落以供無限升級）
+      const candRelics = r.relics.length >= 3
+        ? BOSS_RELICS.filter(br => r.relics.some(owned => owned.id === br.id))
+        : BOSS_RELICS;
+      const pickedRelic = candRelics[Math.floor(Math.random() * candRelics.length)];
+      r.pickups.push({
+        kind: 'boss_relic',
+        relicId: pickedRelic.id,
+        x: enemy.x,
+        y: enemy.y,
+        radius: 16
+      });
+      // 額外附帶參湯補給
+      r.pickups.push({ kind: 'soup', x: enemy.x + 18, y: enemy.y + 8, radius: 11 });
+    } else if (Math.random() < 0.018) {
       r.pickups.push({ kind: 'soup', x: enemy.x + 10, y: enemy.y, radius: 11 });
-    } else if (enemy.isBoss || Math.random() < 0.022) {
+    } else if (Math.random() < 0.022) {
       const extraPool = ['magnet', 'mirror', 'ink_ingot'];
       r.pickups.push({ kind: extraPool[Math.floor(Math.random() * extraPool.length)], x: enemy.x - 10, y: enemy.y, radius: 11 });
     }
@@ -1381,7 +1488,7 @@
     const baseDmg = (card.dmg || 20) * lvMult * getAtkMult(r) * dmgScale;
     const areaMult = getAreaMult(r);
     const windSpdMult = r.activeSynergies['風雨'] >= 2 ? 1.25 : 1.0;
-    const extraProj = (!isClone && r.activeSynergies['風雨'] >= 6) ? 1 : 0;
+    const extraProj = (!isClone ? ((r.activeSynergies['風雨'] >= 6 ? 1 : 0) + getRelicLv(r, 'relic_gourd')) : 0);
 
     if (!isClone && r.poet.id === 'sushi' && card.tags.includes('杯酒')) {
       r.player.sushiBuffTimer = 2.5;
@@ -1983,6 +2090,18 @@
         }
       }
     }
+
+    const mirrorLv = getRelicLv(r, 'relic_mirror');
+    if (mirrorLv > 0) {
+      r.relicMirrorTimer -= dt;
+      if (r.relicMirrorTimer <= 0) {
+        r.relicMirrorTimer = 5.0;
+        const rad = 210 * areaMult;
+        spawnBeam(r, { type: 'nova', x: p.x, y: p.y, radius: rad, color: '#6b46c1', life: 0.42 });
+        spawnParticles(r, p.x, p.y, '#6b46c1', 12, 160, 4.0, 0.38, 'spark');
+        damageEnemiesInCircle(r, p.x, p.y, rad, 60 * mirrorLv * getAtkMult(r), 240, ['明月'], null);
+      }
+    }
   }
 
   function updateWaveAndSpawning(r, dt) {
@@ -1998,7 +2117,7 @@
       if (normalCount >= 130) r.spawnPausedByCap = true;
       else if (normalCount <= 110) r.spawnPausedByCap = false;
 
-      const spawnInterval = Math.max(0.22, 1.05 - r.wave * 0.065);
+      const spawnInterval = r.wave <= 3 ? Math.max(0.55, 0.85 - r.wave * 0.08) : Math.max(0.22, 1.05 - r.wave * 0.065);
       r.spawnTimer -= dt;
       if (r.spawnTimer <= 0) {
         r.spawnTimer = spawnInterval;
@@ -2378,7 +2497,8 @@
   function applyPickup(r, item) {
     const p = r.player;
     if (item.kind === 'xp') {
-      r.xp += item.value;
+      const earlyXpMult = r.wave === 1 ? 2.4 : (r.wave === 2 ? 2.0 : (r.wave === 3 ? 1.7 : 1.0));
+      r.xp += Math.round(item.value * earlyXpMult);
       checkLevelUpTrigger(r);
     } else if (item.kind === 'soup') {
       restorePlayerLife(r, '參湯');
@@ -2395,6 +2515,30 @@
       p.hasteTimer = 6.0;
       addFloatText(p.x, p.y - 26, '文思昂揚', '#553c9a');
       spawnParticles(r, p.x, p.y, '#553c9a', 8, 110, 3.4, 0.3, 'spark');
+    } else if (item.kind === 'boss_relic') {
+      const meta = BOSS_RELICS.find(br => br.id === item.relicId) || BOSS_RELICS[0];
+      let owned = r.relics.find(x => x.id === meta.id);
+      if (owned) {
+        owned.level += 1;
+      } else if (r.relics.length < 3) {
+        owned = { id: meta.id, level: 1 };
+        r.relics.push(owned);
+      } else {
+        owned = r.relics[0];
+        owned.level += 1;
+      }
+      // 立即生效型秘寶屬性（血上限 / 拾取範圍）
+      if (meta.id === 'relic_banner') {
+        p.maxLives += 1;
+        p.lives = Math.min(p.maxLives, p.lives + 1);
+      } else if (meta.id === 'relic_mirror') {
+        p.basePickupRange += 25;
+        p.pickupRange += 25;
+      }
+      spawnBeam(r, { type: 'nova', x: p.x, y: p.y, radius: 180, color: meta.color, life: 0.48 });
+      spawnParticles(r, p.x, p.y, meta.color, 18, 175, 4.5, 0.45, 'spark');
+      addFloatText(p.x, p.y - 34, `獲得秘寶【${meta.name}】Lv.${owned.level}`, meta.color);
+      pushCenterBanner(`👑 秘寶覺醒：【${meta.name}】Lv.${owned.level}（${meta.statText(owned.level)}）`, 'dual');
     }
   }
 
@@ -2922,6 +3066,18 @@
         ctx.closePath();
         ctx.stroke();
         ctx.restore();
+      } else if (z.kind === 'ice_path') {
+        ctx.save();
+        ctx.fillStyle = 'rgba(99, 179, 237, 0.24)';
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(144, 205, 244, 0.72)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius * 0.85, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       } else {
         ctx.fillStyle = z.color || 'rgba(44, 122, 123, 0.2)';
         ctx.beginPath();
@@ -2940,6 +3096,26 @@
         ctx.strokeStyle = '#c59b27';
         ctx.lineWidth = 1.3;
         ctx.stroke();
+      } else if (pk.kind === 'boss_relic') {
+        const meta = BOSS_RELICS.find(br => br.id === pk.relicId) || BOSS_RELICS[0];
+        const pulse = 1 + Math.sin(run.time * 7) * 0.14;
+        ctx.save();
+        ctx.fillStyle = 'rgba(197, 155, 39, 0.25)';
+        ctx.beginPath();
+        ctx.arc(pk.x, pk.y, 22 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fffaf0';
+        ctx.beginPath();
+        ctx.arc(pk.x, pk.y, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = meta.color;
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+        ctx.font = '17px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(meta.icon, pk.x, pk.y + 0.5);
+        ctx.restore();
       } else {
         const icons = { soup: '🍵', magnet: '🧲', mirror: '🪞', ink_ingot: '🖋️' };
         ctx.fillStyle = 'rgba(255, 250, 240, 0.94)';
@@ -2962,8 +3138,9 @@
     // 楊柳岸曉風殘月：金色彎月旋轉刃＋星輝尾跡
     const orbitSlot = run.slots.find(s => s.cardId === 'yang_liu');
     if (orbitSlot) {
+      const orbitCard = WORD_CARDS.find(w => w.id === 'yang_liu');
       const orbCount = orbitSlot.level;
-      const orbRad = 68 * areaMult;
+      const orbRad = ((orbitCard && orbitCard.orbitRadius) || 70) * areaMult;
       // 淡淡的軌道圓環
       ctx.save();
       ctx.strokeStyle = 'rgba(197, 155, 39, 0.22)';
@@ -3587,6 +3764,23 @@
       buffEl.classList.remove('flex');
     }
 
+    const relicsHud = document.getElementById('relicsHudContainer');
+    if (run.relics && run.relics.length > 0) {
+      relicsHud.classList.remove('hidden');
+      relicsHud.classList.add('flex');
+      const rSig = run.relics.map(x => `${x.id}:${x.level}`).join('|');
+      if (relicsHud.dataset.sig !== rSig) {
+        relicsHud.dataset.sig = rSig;
+        relicsHud.innerHTML = run.relics.map(x => {
+          const meta = BOSS_RELICS.find(br => br.id === x.id) || BOSS_RELICS[0];
+          return `<span title="${meta.name} Lv.${x.level}：${meta.statText(x.level)}" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-700/40 text-[10px] font-black text-stone-900">${meta.icon}<span class="text-[#b33a2b]">${x.level}</span></span>`;
+        }).join('');
+      }
+    } else {
+      relicsHud.classList.add('hidden');
+      relicsHud.classList.remove('flex');
+    }
+
     {
       const inInterval = run.wavePhase === 'INTERVAL';
       const total = inInterval ? 5.0 : getWaveDuration(run.wave);
@@ -3743,7 +3937,7 @@
     document.getElementById('endTotalDmgText').textContent = Math.round(run.totalDamage).toLocaleString();
 
     document.getElementById('endStatsExtra').innerHTML =
-      `詞人：<strong>${run.poet.name}</strong> ｜ 受創：<strong>${run.damageTakenCount} 次</strong> ｜ 回血：<strong>${run.healsCount}/3</strong>`;
+      `詞人：<strong>${run.poet.name}</strong> ｜ 受創：<strong>${run.damageTakenCount} 次</strong> ｜ 回血：<strong>${run.healsCount}/${run.maxHealsPerRun}</strong>`;
 
     const totalD = Math.max(1, run.totalDamage);
     const sortedDmg = Object.entries(run.damageByCard).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
@@ -3752,6 +3946,15 @@
     document.getElementById('endHighlightRow').textContent =
       `本局首功：「${mvpCard ? mvpCard.name : '無'}」 ｜ 達成意象：${activeTagsText}`;
 
+    const endRelicsEl = document.getElementById('endRelicsSummary');
+    if (run.relics && run.relics.length > 0) {
+      endRelicsEl.innerHTML = run.relics.map(x => {
+        const meta = BOSS_RELICS.find(br => br.id === x.id) || BOSS_RELICS[0];
+        return `<span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-amber-500/25 text-stone-900 border border-amber-700/50">${meta.icon} ${meta.name} Lv.${x.level}</span>`;
+      }).join('');
+    } else {
+      endRelicsEl.innerHTML = '';
+    }
     document.getElementById('endSlotsSummary').innerHTML = run.slots.map(s => {
       const c = WORD_CARDS.find(w => w.id === s.cardId);
       return `<span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-stone-800 text-amber-200">${c.name} Lv.${s.level}</span>`;
@@ -3929,6 +4132,18 @@
     }
     const content = document.getElementById('synergyDetailContent');
     let html = '';
+    if (run && run.relics && run.relics.length) {
+      html += `<div class="font-bold text-stone-900">✦ 鎮陣秘寶（${run.relics.length}/3・可無限升級）</div><div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 mb-2">`;
+      run.relics.forEach(x => {
+        const meta = BOSS_RELICS.find(br => br.id === x.id) || BOSS_RELICS[0];
+        html += `
+          <div class="p-2 rounded-lg border bg-amber-500/15 border-amber-700/50">
+            <div class="font-black text-stone-900">${meta.icon} ${meta.name} <span class="text-[#b33a2b]">Lv.${x.level}</span></div>
+            <div class="text-[11px] text-stone-700 mt-0.5">${meta.statText(x.level)}</div>
+          </div>`;
+      });
+      html += `</div>`;
+    }
     if (run && run.slots.length) {
       html += `<div class="font-bold text-stone-900">✦ 我的詞句</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-2">`;
       run.slots.forEach(slot => {
@@ -4020,14 +4235,16 @@
       touchInput.dy = 0;
     }
   });
-  window.addEventListener('pointerup', e => {
-    if (e.pointerId === touchInput.pointerId) {
+  const resetTouchInput = (e) => {
+    if (!e || e.pointerId === touchInput.pointerId) {
       touchInput.active = false;
       touchInput.pointerId = null;
       touchInput.dx = 0;
       touchInput.dy = 0;
     }
-  });
+  };
+  window.addEventListener('pointerup', resetTouchInput);
+  window.addEventListener('pointercancel', resetTouchInput);
 
   document.getElementById('beginGameBtn').addEventListener('click', startNewSession);
   document.getElementById('playAgainBtn').addEventListener('click', startNewSession);
