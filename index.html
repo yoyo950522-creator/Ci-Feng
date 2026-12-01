@@ -140,7 +140,7 @@
         <div id="wavePanel" class="bg-[#231d18]/92 text-[#f3ead8] border-2 border-[#c59b27] rounded-xl px-3.5 pt-1 pb-1.5 text-center shadow-lg min-w-[150px] sm:min-w-[190px]">
           <div class="flex items-baseline justify-center gap-2 leading-none">
             <span id="waveTitleText" class="text-xs sm:text-sm font-black text-amber-300">第 1 波</span>
-            <span id="waveSubText" class="text-2xl sm:text-3xl font-black text-stone-50 tabular-nums">45s</span>
+            <span id="waveSubText" class="text-2xl sm:text-3xl font-black text-stone-50 tabular-nums">28s</span>
             <span class="text-[11px] text-stone-400">斬 <strong id="killCountText" class="text-amber-200">0</strong></span>
           </div>
           <div class="w-full h-1.5 mt-1 bg-stone-700 rounded-full overflow-hidden">
@@ -414,7 +414,7 @@
     { id: 'zuo_ye', name: '漸霜風淒緊', short: '霜風', rarity: 3, tags: ['風雨', '霜雪'], type: 'west_wind', fx: 'gale_ring', cd: 3.00, dmg: 64, radius: 190, color: '#38b2ac', src: '柳永〈八聲甘州·對瀟瀟暮雨灑江天〉', desc: '颳起霜風席捲周圍，對負面狀態敵人雙倍傷。' },
     { id: 'yi_suo', name: '一蓑煙雨任平生', short: '煙雨', rarity: 3, tags: ['風雨', '孤舟'], type: 'shield_card', fx: 'shield', cd: 30.0, dmg: 50, radius: 130, color: '#319795', src: '蘇軾〈定風波·莫聽穿林打葉聲〉', desc: '【無敵盾】每 30 秒生成 1 層無敵盾（上限1），抵傷並震退。' },
     { id: 'zhu_zhang', name: '竹杖芒鞋輕勝馬', short: '竹杖', rarity: 1, tags: ['風雨', '孤舟'], type: 'passive_wind', fx: 'breeze_arc', cd: 1.32, dmg: 23, color: '#2f855a', src: '蘇軾〈定風波·莫聽穿林打葉聲〉', desc: '提升移速與拾取範圍，朝前方吹出清風推敵。' },
-    { id: 'ba_jiu', name: '把酒問青天', short: '把酒', rarity: 2, tags: ['杯酒', '明月'], type: 'wine_bomb', fx: 'wine_splash', cd: 2.30, dmg: 44, radius: 70, color: '#dd6b20', src: '蘇軾〈水調歌頭·明月幾時有〉', desc: '朝敵群拋出爆炸酒樽；3級擊殺首領機率回 1 命。' },
+    { id: 'ba_jiu', name: '把酒問青天', short: '把酒', rarity: 2, tags: ['杯酒', '明月'], type: 'wine_bomb', fx: 'wine_splash', cd: 2.30, dmg: 44, radius: 70, color: '#dd6b20', src: '蘇軾〈水調歌頭·明月幾時有〉', desc: '朝敵群拋出爆炸酒樽；3級擊殺首領必回 1 命（冷卻45s）。' },
     { id: 'ye_yin', name: '夜飲東坡醒復醉', short: '夜飲', rarity: 1, tags: ['杯酒', '孤舟'], type: 'wine_bomb', fx: 'wine_splash', cd: 2.0, dmg: 32, radius: 62, color: '#dd6b20', src: '蘇軾〈臨江仙·夜歸臨皋〉', desc: '朝敵群拋出酒樽，落地濺開酒浪。' },
     { id: 'yi_qu', name: '一曲新詞酒一杯', short: '新詞', rarity: 2, tags: ['杯酒', '離愁'], type: 'projectile', fx: 'wine_drop', cd: 1.25, dmg: 25, speed: 400, pierce: 1, color: '#dd6b20', src: '晏殊〈浣溪沙·一曲新詞酒一杯〉', desc: '射出一滴醇酒，酒香穿敵而過。' },
     { id: 'jing_tao', name: '凍雲黯淡天氣', short: '凍雲', rarity: 3, tags: ['霜雪', '杯酒'], type: 'ice_wave', fx: 'ice_crest', cd: 2.55, dmg: 66, radius: 44, waveLife: 0.80, color: '#2b6cb0', src: '柳永〈夜半樂·凍雲黯淡天氣〉', desc: '推出冰寒浪頭沖刷敵人並疊加寒意；3級四向齊發。' },
@@ -1383,7 +1383,7 @@
     spawnParticles(r, enemy.x, enemy.y, enemy.isBoss ? '#c59b27' : '#29221d', enemy.isBoss ? 16 : 4, enemy.isBoss ? 170 : 80, enemy.isBoss ? 4.8 : 2.8, 0.28, enemy.isBoss ? 'spark' : 'dot');
 
     const wineCardSlot = r.slots.find(s => s.cardId === 'ba_jiu');
-    if (wineCardSlot && wineCardSlot.level >= 3 && enemy.isBoss && r.player.wineHealCdTimer <= 0 && Math.random() < 0.20) {
+    if (wineCardSlot && wineCardSlot.level >= 3 && enemy.isBoss && r.player.wineHealCdTimer <= 0) {
       r.player.wineHealCdTimer = 45.0;
       restorePlayerLife(r, '把酒問青天');
     }
