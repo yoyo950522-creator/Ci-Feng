@@ -1,0 +1,4108 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>《詞鋒破陣》v4.0 — 群英風華與水墨絕技版</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Noto Serif TC', serif;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #1c1917;
+      color: #2c241d;
+    }
+    .xuan-paper {
+      background-color: #f4ecdc;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(255,255,255,0.55) 0%, transparent 55%),
+        linear-gradient(135deg, rgba(255,255,255,0.4) 0%, rgba(222,208,184,0.45) 100%);
+      border: 2px solid #8c785d;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(255,255,255,0.5);
+    }
+    .ink-card {
+      background: linear-gradient(180deg, #fcf8f0 0%, #eee4d2 100%);
+      border: 1.5px solid #4a3f35;
+      box-shadow: 0 3px 10px rgba(28, 22, 16, 0.2);
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .ink-card:hover {
+      border-color: #8c6d3f;
+    }
+    .ink-card:active {
+      transform: scale(0.975);
+    }
+    .rarity-1 { border-color: #475569; }
+    .rarity-2 { border-color: #3730a3; box-shadow: 0 3px 12px rgba(55, 48, 163, 0.18); }
+    .rarity-3 { border-color: #b33a2b; box-shadow: 0 0 14px rgba(179, 58, 43, 0.35); }
+
+    .ink-btn {
+      background: linear-gradient(180deg, #322a24 0%, #231d18 100%);
+      color: #f4ece1;
+      border: 1px solid #9c8265;
+      transition: all 0.14s ease;
+      cursor: pointer;
+    }
+    .ink-btn:hover:not(:disabled) {
+      background: #3f352e;
+      border-color: #c59b27;
+    }
+    .ink-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+    .ink-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .cinnabar-btn {
+      background: linear-gradient(180deg, #c24131 0%, #9e2d20 100%);
+      color: #fff8f0;
+      border: 1px solid #e6a887;
+      box-shadow: 0 4px 12px rgba(179, 58, 43, 0.35);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .cinnabar-btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, #b33a2b 0%, #8c2418 100%);
+    }
+    .cinnabar-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    @keyframes scrollBanner {
+      0% { opacity: 0; transform: translate(-50%, -14px) scale(0.96); }
+      14% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      86% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -10px) scale(0.98); }
+    }
+    .animate-scroll-banner {
+      animation: scrollBanner 3.4s ease forwards;
+    }
+    @keyframes sealPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(197, 155, 39, 0.5); }
+      50% { box-shadow: 0 0 0 5px rgba(197, 155, 39, 0); }
+    }
+    .seal-pulse {
+      animation: sealPulse 2s infinite;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: rgba(100,82,60,0.45); border-radius: 4px; }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden">
+
+  <!-- 主遊戲畫布 -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- 戰鬥常駐 HUD -->
+  <div id="hudLayer" class="hidden pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-2 sm:p-3">
+    <!-- 頂部狀態區 -->
+    <div class="flex flex-col gap-1.5 w-full max-w-4xl mx-auto">
+      <!-- 經驗條 -->
+      <div class="w-full h-3 bg-stone-900/85 rounded-full border border-amber-700/60 overflow-hidden relative shadow-inner">
+        <div id="xpBarFill" class="h-full bg-gradient-to-r from-amber-700 via-amber-500 to-amber-200 transition-all duration-150" style="width: 0%;"></div>
+        <div id="xpText" class="absolute inset-0 flex items-center justify-center text-[10px] font-black text-amber-50 drop-shadow leading-none tracking-wide">
+          Lv.1 (0/30)
+        </div>
+      </div>
+
+      <!-- 單行精簡資訊列 -->
+      <div class="flex items-center justify-between gap-1.5">
+        <!-- 左：詞人印記 + 生命 + 護盾 + 詞人專屬狀態 -->
+        <div class="bg-[#f4ecdc]/92 backdrop-blur-sm border border-stone-500 rounded-xl px-2.5 py-1 flex items-center gap-2 shadow">
+          <span id="hudPoetSeal" class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-black text-amber-50 shadow-sm">蘇</span>
+          <div id="heartsContainer" class="flex items-center gap-0.5 text-sm"></div>
+          <div id="shieldBadge" class="hidden items-center gap-0.5 text-[11px] font-bold px-1.5 py-0.5 rounded bg-teal-900/15 text-teal-900 border border-teal-700/30">
+            <span>🛡️</span>
+            <span id="shieldStatusText">就緒</span>
+          </div>
+          <div id="poetBuffBadge" class="hidden items-center gap-0.5 text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-900/15 text-amber-950 border border-amber-700/30"></div>
+        </div>
+
+        <!-- 中：波數與倒數 -->
+        <div id="wavePanel" class="bg-[#231d18]/92 text-[#f3ead8] border-2 border-[#c59b27] rounded-xl px-3.5 pt-1 pb-1.5 text-center shadow-lg min-w-[150px] sm:min-w-[190px]">
+          <div class="flex items-baseline justify-center gap-2 leading-none">
+            <span id="waveTitleText" class="text-xs sm:text-sm font-black text-amber-300">第 1 波</span>
+            <span id="waveSubText" class="text-2xl sm:text-3xl font-black text-stone-50 tabular-nums">45s</span>
+            <span class="text-[11px] text-stone-400">斬 <strong id="killCountText" class="text-amber-200">0</strong></span>
+          </div>
+          <div class="w-full h-1.5 mt-1 bg-stone-700 rounded-full overflow-hidden">
+            <div id="waveBarFill" class="h-full bg-[#c59b27]" style="width:100%"></div>
+          </div>
+        </div>
+
+        <!-- 右：詞境與暫停 -->
+        <div class="flex items-center gap-1.5 pointer-events-auto">
+          <button id="toggleSynergyBtn" class="ink-btn px-2.5 py-1.5 rounded-xl text-xs font-bold shadow flex items-center gap-1" title="查看持有詞句與意象羈絆">
+            <span>詞境</span>
+            <span id="activeSynergyCount" class="hidden px-1 rounded bg-amber-500/25 text-amber-300 text-[10px]">0</span>
+          </button>
+          <button id="pauseBtn" class="ink-btn px-2.5 py-1.5 rounded-xl text-xs font-bold shadow" title="暫停 (ESC)">
+            ⏸
+          </button>
+        </div>
+      </div>
+
+      <!-- 首領血條 -->
+      <div id="bossBarContainer" class="hidden w-full max-w-md mx-auto bg-stone-950/90 border border-[#b33a2b] rounded-xl px-3 py-1.5 shadow-lg">
+        <div class="flex justify-between items-center text-[11px] font-bold mb-1">
+          <span id="bossNameText" class="text-red-300 tracking-wide">首領</span>
+          <span id="bossRageBadge" class="hidden px-1.5 py-0.2 rounded bg-red-600 text-white text-[10px] animate-pulse">狂暴</span>
+          <span id="bossHpText" class="text-stone-300">100%</span>
+        </div>
+        <div class="w-full h-2 bg-stone-800 rounded-full overflow-hidden border border-stone-700">
+          <div id="bossHpFill" class="h-full bg-gradient-to-r from-[#b33a2b] via-red-500 to-[#c59b27] transition-all duration-100" style="width: 100%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 中央短提示橫幅 -->
+    <div id="centerBannerContainer" class="pointer-events-none"></div>
+
+    <!-- 底部 6 格詞箋圖示列（含即時冷卻進度條與就緒發光） -->
+    <div class="flex flex-col items-center gap-1.5 w-full max-w-lg mx-auto">
+      <div id="slotTooltip" class="hidden pointer-events-auto bg-stone-950/95 text-[#f3ead8] border border-[#c59b27] rounded-xl px-3.5 py-2 text-xs shadow-xl max-w-xs text-center">
+        <div id="slotTooltipTitle" class="font-black text-amber-300 mb-0.5"></div>
+        <div id="slotTooltipDesc" class="text-[11px] text-stone-200 leading-snug"></div>
+      </div>
+
+      <div id="slotsContainer" class="grid grid-cols-6 gap-1.5 w-full pointer-events-auto"></div>
+    </div>
+  </div>
+
+  <!-- 暫停選單 -->
+  <div id="pauseModal" class="hidden fixed inset-0 z-30 bg-black/65 flex items-center justify-center p-4">
+    <div class="xuan-paper rounded-2xl max-w-xs w-full p-5 text-center space-y-3">
+      <h2 class="text-xl font-black text-stone-900">暫停對弈</h2>
+      <div class="text-xs text-stone-700 bg-stone-800/10 py-1.5 rounded-lg">
+        時辰：<strong id="pauseTimeText">00:00</strong> ｜ 斬閹：<strong id="pauseKillsText">0</strong>
+      </div>
+      <div class="flex flex-col gap-2">
+        <button id="resumeBtn" class="cinnabar-btn py-2.5 rounded-xl font-black text-sm">繼續入陣</button>
+        <button id="pauseSynergyBtn" class="ink-btn py-2 rounded-xl font-bold text-sm">查看詞句與詞境</button>
+        <button id="pauseRestartBtn" class="ink-btn py-2 rounded-xl font-bold text-sm">重新開局 (R)</button>
+        <button id="pauseToTitleBtn" class="ink-btn py-2 rounded-xl font-bold text-sm">返回選角</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 意象總覽彈窗 -->
+  <div id="synergyDrawer" class="hidden fixed inset-0 z-40 bg-black/65 flex items-center justify-center p-4">
+    <div class="xuan-paper rounded-2xl max-w-lg w-full max-h-[82vh] flex flex-col p-4 sm:p-5">
+      <div class="flex justify-between items-center border-b border-stone-400 pb-2.5 mb-3">
+        <div>
+          <h2 class="text-lg font-black text-stone-900">詞句、意象與雙意象交匯</h2>
+          <p class="text-[11px] text-stone-600">詞人天賦 + 詞箋持有張數（每張計 1 點）</p>
+        </div>
+        <button id="closeSynergyBtn" class="ink-btn px-3 py-1 rounded-lg text-xs font-bold">關閉</button>
+      </div>
+      <div id="synergyDetailContent" class="overflow-y-auto space-y-2.5 pr-1 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- 開局選角畫面 -->
+  <div id="startModal" class="fixed inset-0 z-40 bg-stone-950/88 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="xuan-paper rounded-2xl max-w-4xl w-full p-4 sm:p-6 my-auto">
+      <div class="flex items-center justify-between border-b border-stone-400 pb-3 mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-[#b33a2b] text-amber-50 flex items-center justify-center font-black text-base border border-amber-200/60 shadow">
+            詞鋒
+          </div>
+          <div>
+            <h1 class="text-xl sm:text-3xl font-black tracking-wider text-stone-900">《詞鋒破陣》</h1>
+            <p class="text-[11px] sm:text-xs text-stone-700">擇一詞人入陣・手機拖曳畫面／電腦方向鍵走位</p>
+          </div>
+        </div>
+        <div class="flex gap-1.5">
+          <button id="startRankBtn" class="ink-btn px-3 py-1.5 rounded-xl text-xs font-bold">🏆 金榜</button>
+          <button id="startRuleBtn" class="ink-btn px-3 py-1.5 rounded-xl text-xs font-bold">📜 規則</button>
+        </div>
+      </div>
+
+      <div id="poetSelectionGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-4"></div>
+
+      <button id="beginGameBtn" class="cinnabar-btn w-full py-3 rounded-xl text-base font-black tracking-widest shadow-lg">
+        執卷入陣
+      </button>
+    </div>
+  </div>
+
+  <!-- 升級三選一彈窗 -->
+  <div id="levelUpModal" class="hidden fixed inset-0 z-30 bg-black/75 flex items-center justify-center p-3 sm:p-5">
+    <div class="xuan-paper rounded-2xl max-w-3xl w-full p-4 sm:p-5 flex flex-col max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-stone-400 pb-2.5 mb-3">
+        <div>
+          <span id="pendingLevelBadge" class="text-xs font-black text-[#b33a2b]">境界提升</span>
+          <h2 class="text-lg sm:text-xl font-black text-stone-900">擇一詞句入箋</h2>
+        </div>
+        <button id="rerollBtn" class="ink-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1">
+          <span>🎲 重抽</span>
+          <span id="rerollCountBadge" class="text-amber-300">(2)</span>
+        </button>
+      </div>
+
+      <div id="upgradeCardsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-2.5 mb-3"></div>
+
+      <!-- 滿 6 格替換面板 -->
+      <div id="replacePanel" class="hidden bg-red-950/10 border border-[#b33a2b] rounded-xl p-3">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="text-xs font-bold text-[#b33a2b]">
+            詞箋已滿！替換為「<span id="replaceTargetName" class="underline"></span>」（1級）：
+          </div>
+          <button id="cancelReplaceBtn" class="ink-btn px-2.5 py-1 rounded-lg text-xs font-bold">取消</button>
+        </div>
+        <div id="replaceSlotsGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 遊戲結束結算彈窗 -->
+  <div id="gameOverModal" class="hidden fixed inset-0 z-40 bg-black/82 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="xuan-paper rounded-2xl max-w-lg w-full p-5 text-center my-auto">
+      <div class="flex items-center justify-center gap-2 mb-1">
+        <h2 class="text-2xl font-black text-stone-900">本局詩卷結算</h2>
+        <span id="newRecordBadge" class="hidden px-2 py-0.5 bg-[#c59b27] text-stone-950 text-[10px] font-black rounded-full">★ 新紀錄</span>
+      </div>
+      <div id="finalPoemTitle" class="inline-block px-3.5 py-0.5 bg-stone-900 text-amber-300 rounded-full text-xs font-bold mb-3">
+        《未成定調・孤吟》
+      </div>
+
+      <div class="grid grid-cols-4 gap-1.5 bg-stone-800/10 rounded-xl p-2.5 border border-stone-400 mb-3">
+        <div>
+          <div class="text-[10px] text-stone-600">波數</div>
+          <div id="endWaveText" class="text-base font-black text-[#b33a2b]">第 1 波</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-stone-600">斬閹</div>
+          <div id="endKillsText" class="text-base font-black text-stone-900">0</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-stone-600">時辰</div>
+          <div id="endTimeText" class="text-base font-black text-stone-900">00:00</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-stone-600">總傷</div>
+          <div id="endTotalDmgText" class="text-base font-black text-stone-900">0</div>
+        </div>
+      </div>
+
+      <div class="bg-white/60 rounded-xl p-3 border border-stone-300 text-left mb-4 text-xs space-y-2">
+        <div id="endStatsExtra" class="text-stone-700"></div>
+        <div id="endHighlightRow" class="text-[11px] font-bold text-[#b33a2b] bg-red-900/10 px-2 py-1 rounded"></div>
+        <div id="endSlotsSummary" class="flex flex-wrap gap-1"></div>
+        <div id="endDamageBreakdown" class="space-y-1.5 max-h-32 overflow-y-auto pt-1.5 border-t border-stone-300"></div>
+      </div>
+
+      <div class="flex gap-2">
+        <button id="playAgainBtn" class="cinnabar-btn py-2.5 rounded-xl text-sm font-black flex-1">↻ 再戰一局</button>
+        <button id="changePoetBtn" class="ink-btn px-4 py-2.5 rounded-xl text-sm font-bold">換詞人</button>
+        <button id="endRankBtn" class="ink-btn px-4 py-2.5 rounded-xl text-sm font-bold">🏆</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 排行榜彈窗 -->
+  <div id="rankModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="xuan-paper rounded-2xl max-w-lg w-full p-5 flex flex-col max-h-[82vh]">
+      <div class="flex justify-between items-center border-b border-stone-400 pb-2.5 mb-3">
+        <h2 class="text-lg font-black text-stone-900">🏆 詞林金榜（前 10 名）</h2>
+        <button id="closeRankBtn" class="ink-btn px-3 py-1 rounded-lg text-xs font-bold">關閉</button>
+      </div>
+      <div class="overflow-y-auto flex-1">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-stone-400 text-stone-700">
+              <th class="py-1.5 px-1.5">名次</th>
+              <th class="py-1.5 px-1.5">詞人</th>
+              <th class="py-1.5 px-1.5">流派</th>
+              <th class="py-1.5 px-1.5">波數</th>
+              <th class="py-1.5 px-1.5">斬閹</th>
+              <th class="py-1.5 px-1.5">時辰</th>
+            </tr>
+          </thead>
+          <tbody id="rankTableBody" class="divide-y divide-stone-300"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 規則說明彈窗 -->
+  <div id="ruleModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="xuan-paper rounded-2xl max-w-md w-full p-5 flex flex-col max-h-[82vh]">
+      <div class="flex justify-between items-center border-b border-stone-400 pb-2.5 mb-3">
+        <h2 class="text-lg font-black text-stone-900">📜 核心心法</h2>
+        <button id="closeRuleBtn" class="ink-btn px-3 py-1 rounded-lg text-xs font-bold">明瞭</button>
+      </div>
+      <div id="ruleBody" class="overflow-y-auto space-y-2 text-xs text-stone-800 leading-relaxed">
+        <p><strong>・朱印 3 命與無敵盾：</strong>生命固定 3 點（單局最多恢復 3 次）。持有絕唱「一蓑煙雨任平生」每 30 秒生成 1 層無敵盾優先抵傷。</p>
+        <p><strong>・6 格詞箋與 1 級替換：</strong>最多裝備 6 張詞句卡（最高 3 級）。滿 6 格替換時新卡一律從 1 級開始。每局初始 2 次重抽。</p>
+        <p><strong>・八大意象羈絆：</strong>詞人天賦 + 持有詞句卡數（1 張計 1 點），達門檻解鎖流派強化（多數意象為 2 / 4 / 6 點；杯酒為 2 / 3 / 4 點；明月、霜雪、金戈、離愁為 2 / 4 / 5 點，詳見「意象總覽」），湊齊指定雙意象可覺醒交匯技。</p>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================================
+   * 一、 靜態資料表（六大詞人專屬外觀配置、24 張宋詞名篇詞句卡（現增為 27 張）、八大意象）
+   * ============================================================================ */
+
+  const IMAGERY_LIST = ['風雨', '明月', '江海', '霜雪', '杯酒', '金戈', '離愁', '孤舟'];
+
+  const IMAGERY_META = {
+    '風雨': { color: '#2b6cb0', bg: '#ebf8ff', desc: '2點：彈速與擊退+25%｜4點：每2.2s降4雨箭｜6點：狂風領域與彈道+1' },
+    '明月': { color: '#b7791f', bg: '#fffff0', desc: '2點：範圍+15%｜4點：每3.2s月華易傷光柱｜6點：減速光環與冷卻縮減+15%' },
+    '江海': { color: '#2c7a7b', bg: '#e6fffa', desc: '2點：浪寬與擊退+20%｜4點：留水流減速帶｜6點：每4.8s全屏巨潮推怪' },
+    '霜雪': { color: '#3182ce', bg: '#ebf8ff', desc: '2點：攻擊附寒意+1｜4點：凍結目標受擊+25%傷｜6點：寒意敵死碎冰爆裂' },
+    '杯酒': { color: '#b33a2b', bg: '#fff5f5', desc: '2點：移動留減速酒霧｜4點：每6次施法拋酒葫蘆｜6點：傷+30%且冷卻縮短20%' },
+    '金戈': { color: '#9b2c2c', bg: '#fff5f5', desc: '2點：暴擊率+15%（1.65x）｜4點：每3.6s鐵騎衝陣｜6點：每12殺金戈震波' },
+    '離愁': { color: '#553c9a', bg: '#faf5ff', desc: '2點：離愁DOT+25%｜4點：DOT敵緩慢聚攏｜6點：DOT目標死亡傳染' },
+    '孤舟': { color: '#2f855a', bg: '#f0fff4', desc: '2點：移速+12%｜4點：對孤立目標傷+30%｜6點：每2.4s孤影斬首領/高血怪' }
+  };
+
+  // 各意象解鎖 2 / 4 / 6 境所需點數（依該意象實際可取得的詞句卡數量調整，確保每個意象的最高境界都拿得到）
+  const TIER_REQ = {
+    '風雨': [2, 4, 6], '江海': [2, 4, 6], '孤舟': [2, 4, 6],
+    '明月': [2, 4, 5], '霜雪': [2, 4, 5], '金戈': [2, 4, 5], '離愁': [2, 4, 5],
+    '杯酒': [2, 3, 4]
+  };
+  // 描述文字中的「4點」「6點」改為該意象實際門檻
+  Object.keys(IMAGERY_META).forEach(tag => {
+    const q = TIER_REQ[tag];
+    IMAGERY_META[tag].desc = IMAGERY_META[tag].desc
+      .replace('4點：', `${q[1]}點：`).replace('6點：', `${q[2]}點：`);
+  });
+
+  const DUAL_SYNERGIES = [
+    { id: 'moon_wine', name: '誰共我，醉明月', src: '辛棄疾〈賀新郎·別茂嘉十二弟〉', req: { '明月': 2, '杯酒': 2 }, desc: '召喚水墨分身協戰（複製主動攻擊卡 45% 傷害）。' },
+    { id: 'iron_ice', name: '駕長車踏破賀蘭山缺', src: '岳飛〈滿江紅·怒髮衝冠〉', req: { '金戈': 2, '霜雪': 2 }, desc: '移動留下 2.8 秒冰封軌跡，施加寒意與冰霜傷害。' },
+    { id: 'rain_halberd', name: '瀟瀟雨歇', src: '岳飛〈滿江紅·怒髮衝冠〉', req: { '金戈': 2, '風雨': 2 }, desc: '施放震波、劈砍、衝陣類詞句時，額外射出一枚穿透雨箭追擊最近敵人。' },
+    { id: 'wind_sorrow', name: '更能消幾番風雨', src: '辛棄疾〈摸魚兒·淳熙己亥…〉', req: { '風雨': 2, '離愁': 2 }, desc: '離愁目標死亡觸發連鎖墨雨箭並傳染 DOT。' }
+  ];
+
+  const WORD_CARDS = [
+    { id: 'da_jiang', name: '江海寄餘生', short: '江海', rarity: 2, tags: ['江海'], type: 'wave', fx: 'wave_crest', cd: 1.95, dmg: 44, radius: 36, waveLife: 0.75, knockback: 220, color: '#2c7a7b', src: '蘇軾〈臨江仙·夜歸臨皋〉', desc: '朝最近敵向推出一道江水浪頭，擊退並沖刷路徑敵人。' },
+    { id: 'que_yue', name: '缺月掛疏桐', short: '缺月', rarity: 1, tags: ['明月'], type: 'projectile', fx: 'crescent', cd: 1.15, dmg: 29, speed: 440, pierce: 2, color: '#c59b27', src: '蘇軾〈卜算子·缺月掛疏桐〉', desc: '射出清冷穿透月光波，3級改為雙發月光。' },
+    { id: 'qian_li', name: '千里共嬋娟', short: '嬋娟', rarity: 3, tags: ['明月', '江海'], type: 'moon_domain', fx: 'moon_halo', cd: 2.95, dmg: 48, radius: 118, duration: 2.9, color: '#d69e2e', src: '蘇軾〈水調歌頭·明月幾時有〉', desc: '展開隨身月華光環周期震盪，並微幅縮減全冷卻。' },
+    { id: 'leng_leng', name: '冷冷清清', short: '冷清', rarity: 2, tags: ['離愁'], type: 'zone', fx: 'sorrow_mist', cd: 2.85, dmg: 22, radius: 78, duration: 3.2, color: '#553c9a', src: '李清照〈聲聲慢·尋尋覓覓〉', desc: '在敵群處生成霜愁寒域，減速並持續造成離愁DOT。' },
+    { id: 'lv_fei', name: '梧桐更兼細雨', short: '細雨', rarity: 1, tags: ['風雨', '離愁'], type: 'dot_dart', fx: 'rain_needle', cd: 1.12, dmg: 18, dotDmg: 19, dotDur: 3.0, speed: 410, color: '#805ad5', src: '李清照〈聲聲慢·尋尋覓覓〉', desc: '射出細雨墨彈，命中附加離愁持續掉血。' },
+    { id: 'jian_bu_duan', name: '執手相看淚眼', short: '執手', rarity: 3, tags: ['離愁'], type: 'tether', fx: 'silk_vortex', cd: 2.50, dmg: 30, dotDmg: 32, radius: 108, color: '#6b46c1', src: '柳永〈雨霖鈴〉', desc: '以墨絲將小範圍敵群向中心聚攏並擴散 DOT。' },
+    { id: 'zui_li', name: '把吳鉤看了', short: '吳鉤', rarity: 2, tags: ['金戈'], type: 'slash', fx: 'blade_arc', cd: 1.38, dmg: 52, radius: 82, color: '#b33a2b', src: '辛棄疾〈水龍吟·登建康賞心亭〉', desc: '向前方揮出赤紅劍氣劈砍近身敵群。' },
+    { id: 'chui_jiao', name: '怒髮衝冠', short: '衝冠', rarity: 1, tags: ['金戈', '風雨'], type: 'nova', fx: 'ink_shock', cd: 1.85, dmg: 34, radius: 82, knockback: 185, color: '#c53030', src: '岳飛〈滿江紅·怒髮衝冠〉', desc: '怒髮衝冠，迸發近身震波，震退貼身宦官。' },
+    { id: 'qi_tun', name: '氣吞萬里如虎', short: '如虎', rarity: 3, tags: ['金戈'], type: 'tiger_charge', fx: 'tiger_wave', cd: 2.75, dmg: 82, radius: 48, waveLife: 0.80, color: '#9b2c2c', src: '辛棄疾〈永遇樂·京口北固亭懷古〉', desc: '猛虎鐵騎衝擊波橫掃前方，3級斬殺縮短全冷卻。' },
+    { id: 'jin_ge', name: '金戈鐵馬', short: '鐵馬', rarity: 1, tags: ['金戈'], type: 'projectile', fx: 'iron_lance', cd: 1.35, dmg: 26, speed: 520, pierce: 4, color: '#9b2c2c', src: '辛棄疾〈永遇樂·京口北固亭懷古〉', desc: '射出高速鐵槍，穿透多名敵人。' },
+    { id: 'yang_liu', name: '楊柳岸曉風殘月', short: '殘月', rarity: 2, tags: ['明月', '孤舟'], type: 'orbit', fx: 'orbit_moon', cd: 0.20, dmg: 24, orbitRadius: 70, color: '#c59b27', src: '柳永〈雨霖鈴〉', desc: '召喚殘月繞身旋轉切割近身敵人。' },
+    { id: 'mu_ai', name: '暮靄沉沉楚天闊', short: '暮靄', rarity: 1, tags: ['孤舟', '江海'], type: 'expanding_ring', fx: 'mist_ring', cd: 2.25, dmg: 29, radius: 104, color: '#2c3e50', src: '柳永〈雨霖鈴〉', desc: '釋放暮色氣浪掃蕩周圍，並微幅提升全範圍。' },
+    { id: 'jin_xiao', name: '今宵酒醒何處', short: '酒醒', rarity: 3, tags: ['孤舟', '杯酒'], type: 'phantom_strike', fx: 'cross_slash', cd: 2.00, dmg: 74, color: '#2b6cb0', src: '柳永〈雨霖鈴〉', desc: '高爆發孤影連斬，優先鎖定首領或高血目標。' },
+    { id: 'wu_ke', name: '無可奈何花落去', short: '花落', rarity: 1, tags: ['風雨', '離愁'], type: 'scatter', fx: 'petal', cd: 1.45, dmg: 20, count: 5, color: '#b83280', src: '晏殊〈浣溪沙·一曲新詞酒一杯〉', desc: '朝四周散射落花彈幕，附帶易傷破綻。' },
+    { id: 'si_ceng', name: '似曾相識燕歸來', short: '燕歸', rarity: 2, tags: ['風雨', '孤舟'], type: 'boomerang', fx: 'swallow', cd: 1.72, dmg: 33, color: '#319795', src: '晏殊〈浣溪沙·一曲新詞酒一杯〉', desc: '釋放燕形迴旋飛刃飛出折返，貫穿路徑敵人。' },
+    { id: 'zuo_ye', name: '漸霜風淒緊', short: '霜風', rarity: 3, tags: ['風雨', '霜雪'], type: 'west_wind', fx: 'gale_ring', cd: 3.00, dmg: 64, radius: 190, color: '#38b2ac', src: '柳永〈八聲甘州·對瀟瀟暮雨灑江天〉', desc: '颳起霜風席捲周圍，對負面狀態敵人雙倍傷。' },
+    { id: 'yi_suo', name: '一蓑煙雨任平生', short: '煙雨', rarity: 3, tags: ['風雨', '孤舟'], type: 'shield_card', fx: 'shield', cd: 30.0, dmg: 50, radius: 130, color: '#319795', src: '蘇軾〈定風波·莫聽穿林打葉聲〉', desc: '【無敵盾】每 30 秒生成 1 層無敵盾（上限1），抵傷並震退。' },
+    { id: 'zhu_zhang', name: '竹杖芒鞋輕勝馬', short: '竹杖', rarity: 1, tags: ['風雨', '孤舟'], type: 'passive_wind', fx: 'breeze_arc', cd: 1.32, dmg: 23, color: '#2f855a', src: '蘇軾〈定風波·莫聽穿林打葉聲〉', desc: '提升移速與拾取範圍，朝前方吹出清風推敵。' },
+    { id: 'ba_jiu', name: '把酒問青天', short: '把酒', rarity: 2, tags: ['杯酒', '明月'], type: 'wine_bomb', fx: 'wine_splash', cd: 2.30, dmg: 44, radius: 70, color: '#dd6b20', src: '蘇軾〈水調歌頭·明月幾時有〉', desc: '朝敵群拋出爆炸酒樽；3級擊殺首領機率回 1 命。' },
+    { id: 'ye_yin', name: '夜飲東坡醒復醉', short: '夜飲', rarity: 1, tags: ['杯酒', '孤舟'], type: 'wine_bomb', fx: 'wine_splash', cd: 2.0, dmg: 32, radius: 62, color: '#dd6b20', src: '蘇軾〈臨江仙·夜歸臨皋〉', desc: '朝敵群拋出酒樽，落地濺開酒浪。' },
+    { id: 'yi_qu', name: '一曲新詞酒一杯', short: '新詞', rarity: 2, tags: ['杯酒', '離愁'], type: 'projectile', fx: 'wine_drop', cd: 1.25, dmg: 25, speed: 400, pierce: 1, color: '#dd6b20', src: '晏殊〈浣溪沙·一曲新詞酒一杯〉', desc: '射出一滴醇酒，酒香穿敵而過。' },
+    { id: 'jing_tao', name: '凍雲黯淡天氣', short: '凍雲', rarity: 3, tags: ['江海', '霜雪'], type: 'ice_wave', fx: 'ice_crest', cd: 2.55, dmg: 66, radius: 44, waveLife: 0.80, color: '#2b6cb0', src: '柳永〈夜半樂·凍雲黯淡天氣〉', desc: '推出冰寒浪頭沖刷敵人並疊加寒意；3級四向齊發。' },
+    { id: 'chun_jiang', name: '對瀟瀟暮雨灑江天', short: '暮雨', rarity: 1, tags: ['江海', '風雨'], type: 'bounce_ripple', fx: 'ripple_orb', cd: 1.32, dmg: 25, bounces: 3, color: '#2b6cb0', src: '柳永〈八聲甘州·對瀟瀟暮雨灑江天〉', desc: '射出彈跳水紋波在敵群間連續彈射。' },
+    { id: 'qian_shan', name: '揀盡寒枝不肯棲', short: '寒枝', rarity: 1, tags: ['霜雪', '孤舟'], type: 'frost_bolt', fx: 'ice_shard', cd: 1.22, dmg: 27, chill: 1, color: '#3182ce', src: '蘇軾〈卜算子·缺月掛疏桐〉', desc: '高速射出寒枝冰針，命中疊加寒意層數。' },
+    { id: 'bing_hu', name: '冰肌玉骨', short: '冰肌', rarity: 2, tags: ['霜雪', '明月'], type: 'frost_pillar', fx: 'frost_burst', cd: 2.40, dmg: 42, radius: 80, chill: 2, color: '#4299e1', src: '蘇軾〈洞仙歌·冰肌玉骨〉', desc: '降下冰柱重創敵群並施加寒意。' },
+    { id: 'tie_ma', name: '易水蕭蕭西風冷', short: '易水', rarity: 3, tags: ['金戈', '霜雪'], type: 'frost_cavalry', fx: 'frost_wave', cd: 2.65, dmg: 70, radius: 46, waveLife: 0.80, chill: 2, color: '#2c5282', src: '辛棄疾〈賀新郎·別茂嘉十二弟〉', desc: '壯士衝陣並留下寒霜路徑。' },
+    { id: 'gu_fan', name: '千里煙波', short: '煙波', rarity: 2, tags: ['孤舟', '江海'], type: 'pierce_blade', fx: 'water_lance', cd: 1.62, dmg: 36, radius: 24, pierce: 6, color: '#2c7a7b', src: '柳永〈雨霖鈴〉', desc: '射出穿透煙波水刃，每穿透一敵傷害 +10%。' }
+  ];
+
+  // 六大詞人專屬配色、法寶與服飾細節
+  const POETS = [
+    {
+      id: 'sushi', titleLabel: '號', name: '蘇軾', title: '東坡', prop: 'hat',
+      appearanceDesc: '高頂雙層東坡巾・青衫廣袖・腰懸赤紅酒葫蘆',
+      signatureCardId: 'da_jiang', initTags: { '江海': 1, '杯酒': 1 },
+      passiveName: '曠達', passiveDesc: '觸發【杯酒】時移速 +20%（2.5s）。',
+      color: '#236b6c', robeTrim: '#d97706', speed: 195, pickupRange: 75
+    },
+    {
+      id: 'liqingzhao', titleLabel: '號', name: '李清照', title: '易安', prop: 'hairpin',
+      appearanceDesc: '凌雲高髻金步搖・藕荷流仙長裙・素手執狼毫',
+      signatureCardId: 'leng_leng', initTags: { '離愁': 1, '風雨': 1 },
+      passiveName: '易安', passiveDesc: 'DOT 與減速 +30%，DOT 敵死留墨跡。',
+      color: '#6b46c1', robeTrim: '#f6ad55', speed: 190, pickupRange: 80
+    },
+    {
+      id: 'xinqiji', titleLabel: '號', name: '辛棄疾', title: '稼軒', prop: 'sword',
+      appearanceDesc: '烈紅英雄束髮巾・玄鐵肩甲披風・背負雙股吳鉤',
+      signatureCardId: 'zui_li', initTags: { '金戈': 1, '杯酒': 1 },
+      passiveName: '稼軒', passiveDesc: '擊殺疊豪氣（最高30層，增傷與範圍）。',
+      color: '#a82e20', robeTrim: '#ecc94b', speed: 200, pickupRange: 72
+    },
+    {
+      id: 'liuyong', titleLabel: '官稱', name: '柳永', title: '屯田', prop: 'fan',
+      appearanceDesc: '白衣儒生折角巾・金邊青衫・手持灑金摺扇',
+      signatureCardId: 'yang_liu', initTags: { '明月': 1, '孤舟': 1 },
+      passiveName: '行旅', passiveDesc: '移動每 350px 射出殘月刃並增拾取範圍。',
+      color: '#b7891c', robeTrim: '#fefcbf', speed: 208, pickupRange: 85
+    },
+    {
+      id: 'yanshu', titleLabel: '諡', name: '晏殊', title: '元獻', prop: 'jade',
+      appearanceDesc: '雙翅宰相烏紗冠・絳紫錦緞朝袍・腰佩翠玉環',
+      signatureCardId: 'wu_ke', initTags: { '風雨': 1, '離愁': 1 },
+      passiveName: '春風', passiveDesc: '升級選牌時加速 +25% 並震開近敵。',
+      color: '#9e286b', robeTrim: '#68d391', speed: 195, pickupRange: 82
+    },
+    {
+      id: 'yuefei', titleLabel: '諡', name: '岳飛', title: '武穆', prop: 'spear',
+      appearanceDesc: '銀盔朱纓帥字旗・魚鱗明光重鎧・手持丈八瀝泉槍',
+      signatureCardId: 'chui_jiao', initTags: { '金戈': 1, '風雨': 1 },
+      passiveName: '精忠', passiveDesc: '受創後 4 秒內全傷害 +35%。',
+      color: '#7f1d1d', robeTrim: '#e2e8f0', speed: 198, pickupRange: 76
+    }
+  ];
+
+  const BOSS_TEMPLATES = [
+    { name: '傳旨內相・魏公公', baseHp: 950, radius: 34, speed: 78, color: '#4a1c40', style: 'decree', atkCd: 4.8 },
+    { name: '東廠提督・曹督主', baseHp: 1650, radius: 32, speed: 105, color: '#1a202c', style: 'dash_dagger', atkCd: 4.2 },
+    { name: '司禮監秉筆・王大伴', baseHp: 2600, radius: 40, speed: 72, color: '#742a2a', style: 'heavy_ink', atkCd: 5.2 },
+    { name: '九千歲・權閹首領', baseHp: 3800, radius: 44, speed: 92, color: '#553c9a', style: 'supreme', atkCd: 4.0 }
+  ];
+
+  const RARITY_LABELS = {
+    1: { text: '清詞', badgeClass: 'bg-slate-800/15 text-slate-900' },
+    2: { text: '名句', badgeClass: 'bg-indigo-800/15 text-indigo-900' },
+    3: { text: '絕唱', badgeClass: 'bg-red-800/15 text-[#b33a2b]' }
+  };
+
+  /* ============================================================================
+   * 二、 遊戲狀態與初始化
+   * ============================================================================ */
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let selectedPoetId = 'sushi';
+  let gameState = 'START';
+  let lastTimestamp = 0;
+  let run = null;
+  let inspectedSlotIndex = -1;
+
+  const keys = {};
+  const touchInput = {
+    active: false,
+    pointerId: null,
+    baseX: 0,
+    baseY: 0,
+    knobX: 0,
+    knobY: 0,
+    dx: 0,
+    dy: 0
+  };
+
+  function getExpNeeded(level) {
+    return 30 + 15 * (level - 1);
+  }
+
+  function createNewRun(poetId) {
+    const poet = POETS.find(p => p.id === poetId) || POETS[0];
+    const sigCard = WORD_CARDS.find(c => c.id === poet.signatureCardId);
+
+    const damageByCard = {};
+    damageByCard[sigCard.id] = 0;
+
+    const r = {
+      poet,
+      time: 0,
+      kills: 0,
+      totalDamage: 0,
+      damageByCard,
+      damageTakenCount: 0,
+      healsCount: 0,
+      maxHealsPerRun: 3,
+      enemyKillBreakdown: {},
+
+      level: 1,
+      xp: 0,
+      nextXp: getExpNeeded(1),
+      pendingLevelUps: 0,
+      rerollsLeft: 2,
+      lastOfferedIds: [],
+      pendingReplaceCard: null,
+      yanTriggeredThisLevelUp: false,
+
+      player: {
+        x: 0,
+        y: 0,
+        radius: 17,
+        facingX: 1,
+        facingY: 0,
+        walkPhase: 0,
+        trailTimer: 0,
+        lives: 3,
+        maxLives: 3,
+        invulnTimer: 0,
+        speed: poet.speed,
+        pickupRange: poet.pickupRange,
+        basePickupRange: poet.pickupRange,
+        atkBonus: 0,
+        cdReduction: 0,
+        areaBonus: 0,
+        moveSpeedBonus: 0,
+
+        hasShieldSkill: false,
+        shieldReady: false,
+        shieldTimer: 0,
+        shieldMaxCd: 30,
+        wineHealCdTimer: 0,
+
+        sushiBuffTimer: 0,
+        xinCombo: 0,
+        xinNoKillTimer: 0,
+        xinDecayTick: 0,
+        liuTravelDist: 0,
+        liuTriggers: 0,
+        yanBuffTimer: 0,
+        yueBuffTimer: 0,
+        hasteTimer: 0,
+        wineTrailTimer: 0,
+        iceTrailTimer: 0,
+        orbitAngle: 0
+      },
+
+      slots: [{ cardId: sigCard.id, level: 1, timer: 0.35, maxCd: sigCard.cd }],
+      synergyBoosts: {},
+      imageryCounts: {},
+      activeSynergies: {},
+      activeDuals: [],
+
+      milestones: {
+        fullSlots: false,
+        tier4: false,
+        tier6: false,
+        dualIds: new Set()
+      },
+      poemTitle: '《未成定調・孤吟》',
+
+      wave: 1,
+      wavePhase: 'COMBAT',
+      waveTimer: 45,
+      spawnTimer: 0,
+      spawnPausedByCap: false,
+      bossSpawnedThisWave: false,
+
+      enemies: [],
+      projectiles: [],
+      enemyProjectiles: [],
+      zones: [],
+      beams: [],
+      particles: [],
+      pickups: [],
+      floatTexts: [],
+      inkSplatters: [],
+      shakeTimer: 0,
+      shakeIntensity: 0,
+
+      synergyTimers: {
+        rainArrow: 2.2,
+        moonPillar: 3.2,
+        seaTide: 4.8,
+        ironCavalry: 3.6,
+        lonelySlash: 2.4,
+        castCounter: 0
+      }
+    };
+
+    recalcSynergies(r, true);
+    return r;
+  }
+
+  /* 輕量水墨／流光粒子（支援多種形狀：圓墨點、書法飛白、花瓣、冰晶） */
+  function spawnParticles(r, x, y, color, count = 4, speed = 90, size = 3, life = 0.28, shape = 'dot') {
+    if (!r) return;
+    const room = 135 - r.particles.length;
+    if (room <= 0) return;
+    const actual = Math.min(count, room);
+    for (let i = 0; i < actual; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = speed * (0.45 + Math.random() * 0.75);
+      r.particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 10,
+        size: size * (0.7 + Math.random() * 0.6),
+        color,
+        shape,
+        life: life * (0.75 + Math.random() * 0.45),
+        maxLife: life
+      });
+    }
+  }
+
+  /* ============================================================================
+   * 三、 意象羈絆、雙意象交匯與成詞儀式
+   * ============================================================================ */
+
+  function recalcSynergies(r, silent = false) {
+    const counts = {};
+    IMAGERY_LIST.forEach(tag => { counts[tag] = r.poet.initTags[tag] || 0; });
+
+    let hasShield = false;
+    let shieldLv = 1;
+
+    r.slots.forEach(slot => {
+      const card = WORD_CARDS.find(c => c.id === slot.cardId);
+      if (!card) return;
+      if (r.damageByCard[card.id] === undefined) r.damageByCard[card.id] = 0;
+      card.tags.forEach(t => { counts[t] = (counts[t] || 0) + 1; });
+      if (card.id === 'yi_suo') {
+        hasShield = true;
+        shieldLv = slot.level;
+      }
+    });
+
+    if (hasShield && !r.player.hasShieldSkill) {
+      r.player.hasShieldSkill = true;
+      r.player.shieldReady = true;
+      r.player.shieldTimer = 0;
+    } else if (!hasShield) {
+      r.player.hasShieldSkill = false;
+      r.player.shieldReady = false;
+    }
+    if (hasShield) {
+      r.player.shieldMaxCd = shieldLv === 1 ? 30 : (shieldLv === 2 ? 26 : 22);
+    }
+
+    const nextActive = {};
+    let maxTierReached = 0;
+    let topTag = '明月';
+    let topVal = -1;
+
+    IMAGERY_LIST.forEach(tag => {
+      const c = counts[tag] || 0;
+      if (c > topVal) { topVal = c; topTag = tag; }
+      const q = TIER_REQ[tag] || [2, 4, 6];
+      if (c >= q[2]) { nextActive[tag] = 6; maxTierReached = Math.max(maxTierReached, 6); }
+      else if (c >= q[1]) { nextActive[tag] = 4; maxTierReached = Math.max(maxTierReached, 4); }
+      else if (c >= q[0]) { nextActive[tag] = 2; maxTierReached = Math.max(maxTierReached, 2); }
+    });
+
+    const nextDuals = [];
+    DUAL_SYNERGIES.forEach(ds => {
+      const ok = Object.entries(ds.req).every(([tag, need]) => (counts[tag] || 0) >= need);
+      if (ok) {
+        nextDuals.push(ds);
+        if (!silent && !r.milestones.dualIds.has(ds.id)) {
+          r.milestones.dualIds.add(ds.id);
+          pushCenterBanner(`雙意象交匯：「${ds.name}」覺醒！`, 'dual');
+          spawnParticles(r, r.player.x, r.player.y, '#c59b27', 14, 150, 4.2, 0.45, 'spark');
+        }
+      }
+    });
+
+    r.imageryCounts = counts;
+    r.activeSynergies = nextActive;
+    r.activeDuals = nextDuals;
+
+    if (!silent && !r.milestones.fullSlots && r.slots.length >= 6) {
+      r.milestones.fullSlots = true;
+      r.player.atkBonus += 0.05;
+      pushCenterBanner('初填滿箋・全傷害 +5%', 'synergy');
+    }
+    if (!silent && !r.milestones.tier4 && maxTierReached >= 4) {
+      r.milestones.tier4 = true;
+      r.poemTitle = generatePoemTitle(r, topTag);
+      pushCenterBanner(`四境定調：${r.poemTitle}`, 'poem');
+      triggerScreenShake(r, 0.25, 4);
+    }
+    if (!silent && !r.milestones.tier6 && maxTierReached >= 6) {
+      r.milestones.tier6 = true;
+      spawnBeam(r, { type: 'nova', fx: 'gold_ring', x: r.player.x, y: r.player.y, radius: 260, color: '#b33a2b', life: 0.45 });
+      spawnParticles(r, r.player.x, r.player.y, '#b33a2b', 16, 190, 4.8, 0.48, 'spark');
+      damageEnemiesInCircle(r, r.player.x, r.player.y, 260, 80 * getAtkMult(r), 260, [topTag], null);
+      pushCenterBanner(`六境化神・【${topTag}】極境共鳴！`, 'poem');
+      triggerScreenShake(r, 0.35, 6);
+    }
+  }
+
+  function generatePoemTitle(r, primaryTag) {
+    const sorted = Object.entries(r.imageryCounts).sort((a, b) => b[1] - a[1]);
+    const t1 = primaryTag || (sorted[0] ? sorted[0][0] : '明月');
+    const t2 = sorted.find(([k]) => k !== t1)?.[0] || '江海';
+    const map1 = { '風雨': '定風波', '明月': '水調歌頭', '江海': '念奴嬌', '霜雪': '漁家傲', '杯酒': '醉花陰', '金戈': '破陣子', '離愁': '聲聲慢', '孤舟': '雨霖鈴' };
+    const map2 = { '風雨': '聽雨', '明月': '邀月', '江海': '平潮', '霜雪': '踏雪', '杯酒': '醉墨', '金戈': '破陣', '離愁': '斷腸', '孤舟': '逐浪' };
+    return `《${map1[t1] || '滿江紅'}・${map2[t2] || '破陣'}》`;
+  }
+
+  function getAtkMult(r) {
+    let bonus = r.player.atkBonus;
+    if (r.activeSynergies['杯酒'] >= 6) bonus += 0.30;
+    if (r.player.hasteTimer > 0) bonus += 0.25;
+    if (r.player.yueBuffTimer > 0) bonus += 0.35;
+    if (r.poet.id === 'xinqiji') bonus += r.player.xinCombo * 0.015;
+    return 1 + bonus;
+  }
+
+  function getAreaMult(r) {
+    let bonus = r.player.areaBonus;
+    if (r.activeSynergies['明月'] >= 2) bonus += 0.15;
+    const muSlot = r.slots.find(s => s.cardId === 'mu_ai');
+    if (muSlot) bonus += muSlot.level === 1 ? 0.08 : (muSlot.level === 2 ? 0.14 : 0.20);
+    if (r.activeSynergies['明月']) bonus += (r.synergyBoosts['明月'] || 0) * 0.10;
+    if (r.poet.id === 'xinqiji') bonus += r.player.xinCombo * 0.015;
+    return 1 + Math.min(1.0, bonus);
+  }
+
+  function getCdMult(r) {
+    let red = r.player.cdReduction;
+    if (r.activeSynergies['明月'] >= 6) red += 0.15;
+    if (r.activeSynergies['杯酒'] >= 6) red += 0.20;
+    const qlSlot = r.slots.find(s => s.cardId === 'qian_li');
+    if (qlSlot) red += qlSlot.level === 1 ? 0.08 : (qlSlot.level === 2 ? 0.12 : 0.16);
+    return 1 - Math.min(0.50, red);
+  }
+
+  function getMoveSpeed(r) {
+    const p = r.player;
+    let bonus = p.moveSpeedBonus;
+    if (r.activeSynergies['孤舟'] >= 2) bonus += 0.12;
+    if (r.activeSynergies['孤舟']) bonus += (r.synergyBoosts['孤舟'] || 0) * 0.05;
+    const zhuSlot = r.slots.find(s => s.cardId === 'zhu_zhang');
+    if (zhuSlot) bonus += zhuSlot.level === 1 ? 0.08 : (zhuSlot.level === 2 ? 0.12 : 0.16);
+    if (p.sushiBuffTimer > 0) bonus += 0.20;
+    if (p.yanBuffTimer > 0) bonus += 0.25;
+    if (p.hasShieldSkill && p.shieldReady) {
+      const shSlot = r.slots.find(s => s.cardId === 'yi_suo');
+      if (shSlot && shSlot.level >= 3) bonus += 0.15;
+    }
+    return p.speed * (1 + Math.min(0.80, bonus));
+  }
+
+  function restorePlayerLife(r, sourceLabel) {
+    const p = r.player;
+    if (r.healsCount >= r.maxHealsPerRun) {
+      r.xp += 15;
+      addFloatText(p.x, p.y - 26, '回血上限・經驗 +15', '#c59b27');
+      checkLevelUpTrigger(r);
+      return;
+    }
+    if (p.lives < p.maxLives) {
+      p.lives += 1;
+      r.healsCount += 1;
+      addFloatText(p.x, p.y - 28, `${sourceLabel} +1命`, '#2f855a');
+      spawnParticles(r, p.x, p.y, '#2f855a', 10, 95, 3.8, 0.38, 'spark');
+    } else {
+      r.xp += 15;
+      addFloatText(p.x, p.y - 28, '滿血・經驗 +15', '#c59b27');
+      checkLevelUpTrigger(r);
+    }
+  }
+
+  /* ============================================================================
+   * 四、 升級三選一、重抽與新卡 1 級替換
+   * ============================================================================ */
+
+  function rollUpgradeChoices(r, excludeIds = []) {
+    const pool = [];
+    const isFull = r.slots.length >= 6;
+    const ownedMap = new Map(r.slots.map(s => [s.cardId, s]));
+    const lateWaveBoost = r.wave >= 10 ? 1.8 : 1.0;
+
+    WORD_CARDS.forEach(card => {
+      if (excludeIds.includes(card.id)) return;
+      const owned = ownedMap.get(card.id);
+      if (owned) {
+        if (owned.level < 3) {
+          pool.push({ kind: 'UPGRADE_CARD', id: card.id, card, nextLevel: owned.level + 1, weight: 18 });
+        }
+      } else {
+        let rarWeight = card.rarity === 1 ? 18 : (card.rarity === 2 ? 9 : 3 * lateWaveBoost);
+        if (r.poet.id === 'sushi' && (card.tags.includes('江海') || card.tags.includes('杯酒'))) rarWeight *= 1.5;
+        if (isFull) rarWeight *= 0.6;
+        pool.push({ kind: 'NEW_CARD', id: card.id, card, isReplace: isFull, weight: rarWeight });
+      }
+    });
+
+    Object.keys(r.activeSynergies).forEach(tag => {
+      const optId = `syn_${tag}`;
+      if (excludeIds.includes(optId)) return;
+      const curBoost = r.synergyBoosts[tag] || 0;
+      if (curBoost < 3) {
+        pool.push({ kind: 'SYNERGY_BOOST', id: optId, tag, nextRank: curBoost + 1, weight: 10 });
+      }
+    });
+
+    const statBoosts = [
+      { id: 'stat_atk', name: '筆走龍蛇', desc: '全詞句卡傷害 +12%', apply: (ro) => { ro.player.atkBonus += 0.12; } },
+      { id: 'stat_cd', name: '文思敏捷', desc: '全冷卻縮減 +9%', apply: (ro) => { ro.player.cdReduction += 0.09; } },
+      { id: 'stat_move', name: '凌波微步', desc: '移速 +10%、拾取範圍 +20', apply: (ro) => { ro.player.moveSpeedBonus += 0.10; ro.player.basePickupRange += 20; ro.player.pickupRange += 20; } },
+      { id: 'stat_area', name: '氣勢磅礴', desc: '全技能範圍 +14%', apply: (ro) => { ro.player.areaBonus += 0.14; } }
+    ];
+    statBoosts.forEach(sb => {
+      if (!excludeIds.includes(sb.id)) {
+        pool.push({ kind: 'STAT_BOOST', id: sb.id, stat: sb, weight: isFull ? 9 : 4 });
+      }
+    });
+
+    const chosen = [];
+    const temp = [...pool];
+    while (chosen.length < 3 && temp.length > 0) {
+      const sumW = temp.reduce((acc, item) => acc + item.weight, 0);
+      let roll = Math.random() * sumW;
+      let idx = 0;
+      for (let i = 0; i < temp.length; i++) {
+        roll -= temp[i].weight;
+        if (roll <= 0) { idx = i; break; }
+      }
+      chosen.push(temp[idx]);
+      temp.splice(idx, 1);
+    }
+
+    r.lastOfferedIds = chosen.map(c => c.id);
+    return chosen;
+  }
+
+  function openLevelUpModal() {
+    if (!run || run.pendingLevelUps <= 0) return;
+    gameState = 'LEVELUP';
+    run.pendingReplaceCard = null;
+    run.yanTriggeredThisLevelUp = false;
+
+    document.getElementById('replacePanel').classList.add('hidden');
+    document.getElementById('pendingLevelBadge').textContent =
+      run.pendingLevelUps > 1 ? `尚餘 ${run.pendingLevelUps} 次選牌` : `境界提升至 Lv.${run.level}`;
+
+    const rerollBtn = document.getElementById('rerollBtn');
+    document.getElementById('rerollCountBadge').textContent = `(${run.rerollsLeft})`;
+    rerollBtn.disabled = run.rerollsLeft <= 0;
+
+    renderUpgradeOptions(rollUpgradeChoices(run, []));
+    document.getElementById('levelUpModal').classList.remove('hidden');
+  }
+
+  function triggerYanshuLevelUpOnce(r) {
+    if (r.poet.id !== 'yanshu' || r.yanTriggeredThisLevelUp) return;
+    r.yanTriggeredThisLevelUp = true;
+    r.player.yanBuffTimer = 4.0;
+    spawnBeam(r, { type: 'nova', fx: 'petal_burst', x: r.player.x, y: r.player.y, radius: 120, color: '#b83280', life: 0.38 });
+    spawnParticles(r, r.player.x, r.player.y, '#b83280', 10, 130, 4.0, 0.36, 'petal');
+    damageEnemiesInCircle(r, r.player.x, r.player.y, 120, 42 * getAtkMult(r), 200, ['風雨'], 'wu_ke');
+  }
+
+  function renderUpgradeOptions(options) {
+    const grid = document.getElementById('upgradeCardsGrid');
+    grid.innerHTML = '';
+
+    options.forEach(opt => {
+      const el = document.createElement('div');
+      if (opt.kind === 'NEW_CARD' || opt.kind === 'UPGRADE_CARD') {
+        const c = opt.card;
+        const rInfo = RARITY_LABELS[c.rarity];
+        const tagBadges = c.tags.map(t => {
+          const curCnt = run.imageryCounts[t] || 0;
+          const nextCnt = opt.kind === 'NEW_CARD' && !opt.isReplace ? curCnt + 1 : curCnt;
+          const milestoneHit = (opt.kind === 'NEW_CARD' && !opt.isReplace) && (TIER_REQ[t] || [2, 4, 6]).includes(nextCnt);
+          return `<span class="px-1.5 py-0.5 rounded text-[11px] font-bold ${milestoneHit ? 'ring-1 ring-[#b33a2b]' : ''}" style="color:${IMAGERY_META[t].color};background:${IMAGERY_META[t].bg};">${t}${milestoneHit ? `→${nextCnt}境!` : ''}</span>`;
+        }).join('');
+
+        const actionBadge = opt.kind === 'UPGRADE_CARD'
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-amber-500/20 text-amber-900 border border-amber-700/40">升至 ${opt.nextLevel} 級</span>`
+          : (opt.isReplace
+              ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-red-600/15 text-[#b33a2b] border border-[#b33a2b]/40">替換 (1級)</span>`
+              : `<span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-emerald-600/15 text-emerald-900 border border-emerald-700/40">新詞 (1級)</span>`);
+
+        el.className = `ink-card rarity-${c.rarity} rounded-xl p-3.5 cursor-pointer flex flex-col justify-between gap-2`;
+        el.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="px-1.5 py-0.5 text-[10px] font-bold rounded ${rInfo.badgeClass}">${rInfo.text}</span>
+              ${actionBadge}
+            </div>
+            <h3 class="text-base sm:text-lg font-black text-stone-900 mb-0.5">「${c.name}」</h3>
+            <div class="text-[10px] text-stone-500 mb-1.5">${c.src}</div>
+            <div class="flex flex-wrap gap-1 mb-1.5">${tagBadges}</div>
+            <p class="text-xs text-stone-700 leading-snug">${c.desc}</p>
+          </div>
+        `;
+        el.addEventListener('click', () => handleSelectOption(opt));
+      } else if (opt.kind === 'SYNERGY_BOOST') {
+        const meta = IMAGERY_META[opt.tag];
+        el.className = `ink-card rarity-2 rounded-xl p-3.5 cursor-pointer flex flex-col justify-between gap-2`;
+        el.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-800/15 text-amber-900">意象增幅</span>
+              <span class="text-xs font-black text-amber-800">${opt.nextRank}/3 層</span>
+            </div>
+            <h3 class="text-base font-black mb-1" style="color:${meta.color}">強化【${opt.tag}】</h3>
+            <p class="text-xs text-stone-700 leading-snug">${meta.desc}</p>
+          </div>
+        `;
+        el.addEventListener('click', () => handleSelectOption(opt));
+      } else {
+        el.className = `ink-card rarity-1 rounded-xl p-3.5 cursor-pointer flex flex-col justify-between gap-2`;
+        el.innerHTML = `
+          <div>
+            <div class="text-[10px] font-bold text-stone-600 mb-1.5">文心修為</div>
+            <h3 class="text-base font-black text-stone-900 mb-1">${opt.stat.name}</h3>
+            <p class="text-xs text-stone-700 leading-snug">${opt.stat.desc}</p>
+          </div>
+        `;
+        el.addEventListener('click', () => handleSelectOption(opt));
+      }
+      grid.appendChild(el);
+    });
+  }
+
+  function handleSelectOption(opt) {
+    if (!run) return;
+    if (opt.kind === 'NEW_CARD') {
+      if (run.slots.length < 6) {
+        run.slots.push({ cardId: opt.card.id, level: 1, timer: 0.25, maxCd: opt.card.cd });
+        triggerYanshuLevelUpOnce(run);
+        recalcSynergies(run);
+        finishOneLevelUp();
+      } else {
+        run.pendingReplaceCard = opt.card;
+        openReplaceSelector(opt.card);
+      }
+      return;
+    }
+    if (opt.kind === 'UPGRADE_CARD') {
+      const slot = run.slots.find(s => s.cardId === opt.card.id);
+      if (slot && slot.level < 3) slot.level += 1;
+      triggerYanshuLevelUpOnce(run);
+      recalcSynergies(run);
+      finishOneLevelUp();
+      return;
+    }
+    if (opt.kind === 'SYNERGY_BOOST') {
+      run.synergyBoosts[opt.tag] = (run.synergyBoosts[opt.tag] || 0) + 1;
+      triggerYanshuLevelUpOnce(run);
+      finishOneLevelUp();
+      return;
+    }
+    if (opt.kind === 'STAT_BOOST') {
+      opt.stat.apply(run);
+      triggerYanshuLevelUpOnce(run);
+      finishOneLevelUp();
+    }
+  }
+
+  function openReplaceSelector(newCard) {
+    const panel = document.getElementById('replacePanel');
+    const grid = document.getElementById('replaceSlotsGrid');
+    document.getElementById('replaceTargetName').textContent = newCard.name;
+    panel.classList.remove('hidden');
+    grid.innerHTML = '';
+
+    run.slots.forEach((slot, idx) => {
+      const oldCard = WORD_CARDS.find(c => c.id === slot.cardId);
+      const btn = document.createElement('button');
+      btn.className = 'ink-card rounded-lg p-2 text-center hover:border-[#b33a2b]';
+      btn.innerHTML = `
+        <div class="text-xs font-black text-stone-900 truncate">${oldCard.short}</div>
+        <div class="text-[10px] text-stone-600">${slot.level}級 → 1級</div>
+      `;
+      btn.addEventListener('click', () => {
+        run.slots[idx] = { cardId: newCard.id, level: 1, timer: 0.25, maxCd: newCard.cd };
+        triggerYanshuLevelUpOnce(run);
+        recalcSynergies(run);
+        finishOneLevelUp();
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  function finishOneLevelUp() {
+    run.pendingReplaceCard = null;
+    run.pendingLevelUps -= 1;
+    inspectedSlotIndex = -1;
+    document.getElementById('slotTooltip').classList.add('hidden');
+    updateHud();
+
+    if (run.pendingLevelUps > 0) {
+      openLevelUpModal();
+    } else {
+      document.getElementById('levelUpModal').classList.add('hidden');
+      gameState = 'PLAYING';
+      lastTimestamp = performance.now();
+    }
+  }
+
+  /* ============================================================================
+   * 五、 波次生成、9 種宦官敵潮與首領
+   * ============================================================================ */
+
+  function getWaveDuration(wave) {
+    if (wave <= 3) return 45;
+    if (wave <= 6) return 60;
+    return 75;
+  }
+
+  function getWavePreviewText(waveNum) {
+    if (waveNum % 3 === 0) {
+      const bossIdx = (Math.floor(waveNum / 3) - 1) % BOSS_TEMPLATES.length;
+      return `⚠️ 首領【${BOSS_TEMPLATES[bossIdx].name}】即將登場！`;
+    }
+    if (waveNum === 2) return '捧盒內侍與司禮掌印太監加入！';
+    if (waveNum === 3) return '東廠番子（遠程暗器）加入敵潮！';
+    if (waveNum === 4) return '提燈夜巡太監加入！';
+    if (waveNum === 5) return '司設房擲壺內侍現身！';
+    if (waveNum === 6) return '御前帶刀侍衛加入！';
+    if (waveNum === 7) return '司藥房撒毒太監加入！';
+    if (waveNum === 8) return '敲鑼報喪太監加入！';
+    return '無盡敵潮持續強化！';
+  }
+
+  function spawnEnemyForWave(r) {
+    const w = r.wave;
+    const endlessExtra = Math.max(0, w - 10) * 0.12;
+    const earlyEase = w === 1 ? 0.78 : (w === 2 ? 0.90 : 1.0);
+    const hpScale = (1 + 0.23 * (w - 1) + endlessExtra) * earlyEase;
+    const spdScale = 1 + Math.min(0.65, (w - 1) * 0.03);
+
+    const types = ['xiaohuangmen'];
+    if (w >= 2) types.push('penghe', 'zhangyin');
+    if (w >= 3) types.push('dongchang', 'dongchang');
+    if (w >= 4) types.push('tideng');
+    if (w >= 5) types.push('zhihu');
+    if (w >= 6) types.push('daidao');
+    if (w >= 7) types.push('saodu');
+    if (w >= 8) types.push('qiaoluo');
+
+    const kind = types[Math.floor(Math.random() * types.length)];
+    const angle = Math.random() * Math.PI * 2;
+    const dist = Math.max(window.innerWidth, window.innerHeight) * 0.58 + 50;
+
+    const defs = {
+      xiaohuangmen: { name: '小黃門', hp: 24, speed: 78, radius: 13, color: '#4a5568', kbResist: 0, xp: 2, atkCd: 3.0 },
+      penghe:       { name: '捧盒內侍', hp: 18, speed: 128, radius: 11, color: '#2b6cb0', kbResist: 0, xp: 2, atkCd: 3.0 },
+      zhangyin:     { name: '司禮掌印太監', hp: 96, speed: 54, radius: 21, color: '#553c9a', kbResist: 0.75, xp: 5, atkCd: 3.0 },
+      dongchang:    { name: '東廠番子', hp: 34, speed: 72, radius: 13, color: '#1a202c', kbResist: 0.1, xp: 3, atkCd: 2.6 },
+      tideng:       { name: '提燈夜巡太監', hp: 56, speed: 66, radius: 15, color: '#b7791f', kbResist: 0.2, xp: 4, atkCd: 4.2 },
+      zhihu:        { name: '司設房擲壺內侍', hp: 44, speed: 68, radius: 14, color: '#9c4221', kbResist: 0.15, xp: 4, atkCd: 3.6 },
+      daidao:       { name: '御前帶刀侍衛', hp: 62, speed: 82, radius: 15, color: '#9b2c2c', kbResist: 0.3, xp: 4, atkCd: 3.4 },
+      saodu:        { name: '司藥房撒毒太監', hp: 48, speed: 74, radius: 14, color: '#276749', kbResist: 0.15, xp: 4, atkCd: 2.4 },
+      qiaoluo:      { name: '敲鑼報喪太監', hp: 68, speed: 68, radius: 16, color: '#975a16', kbResist: 0.3, xp: 5, atkCd: 4.0 }
+    };
+
+    const d = defs[kind];
+    r.enemies.push({
+      id: Math.random(), kind, name: d.name, isBoss: false,
+      hp: Math.round(d.hp * hpScale), maxHp: Math.round(d.hp * hpScale),
+      speed: d.speed * spdScale, radius: d.radius, color: d.color, kbResist: d.kbResist, xp: d.xp,
+      x: r.player.x + Math.cos(angle) * dist, y: r.player.y + Math.sin(angle) * dist,
+      vx: 0, vy: 0, atkTimer: d.atkCd * (0.5 + Math.random() * 0.6), atkCd: d.atkCd,
+      dashState: null, dotTimer: 0, dotDmg: 0, slowTimer: 0, slowAmount: 0,
+      chillStacks: 0, chillTimer: 0, freezeTimer: 0, freezeImmunityTimer: 0,
+      vulnTimer: 0, hasteBuffTimer: 0, hitFlash: 0
+    });
+  }
+
+  function spawnBossForWave(r) {
+    const bossIdx = (Math.floor(r.wave / 3) - 1) % BOSS_TEMPLATES.length;
+    const tpl = BOSS_TEMPLATES[bossIdx];
+    const hpMult = 1 + 0.22 * Math.max(0, r.wave - 3);
+    const maxHp = Math.round(tpl.baseHp * hpMult);
+    const angle = Math.random() * Math.PI * 2;
+
+    r.enemies.push({
+      id: Math.random(), kind: 'boss', name: tpl.name, style: tpl.style, isBoss: true, enraged: false,
+      hp: maxHp, maxHp, speed: tpl.speed, radius: tpl.radius, color: tpl.color, kbResist: 0.92, xp: 35,
+      x: r.player.x + Math.cos(angle) * 320, y: r.player.y + Math.sin(angle) * 320,
+      vx: 0, vy: 0, atkTimer: 2.0, atkCd: tpl.atkCd,
+      dashState: null, dotTimer: 0, dotDmg: 0, slowTimer: 0, slowAmount: 0,
+      chillStacks: 0, chillTimer: 0, freezeTimer: 0, freezeImmunityTimer: 0,
+      vulnTimer: 0, hasteBuffTimer: 0, hitFlash: 0
+    });
+
+    pushCenterBanner(`首領【${tpl.name}】駕到！`, 'boss');
+    triggerScreenShake(r, 0.3, 5);
+  }
+
+  /* ============================================================================
+   * 六、 索敵、傷害、狀態與升級版技能特效施放
+   * ============================================================================ */
+
+  function findNearestEnemy(r, x, y, maxRange = 900) {
+    let best = null;
+    let bestDist = maxRange;
+    for (let i = 0; i < r.enemies.length; i++) {
+      const e = r.enemies[i];
+      if (e.hp <= 0) continue;
+      const d = Math.hypot(e.x - x, e.y - y);
+      if (d < bestDist) { bestDist = d; best = e; }
+    }
+    return best;
+  }
+
+  function findPriorityTarget(r, x, y, maxRange = 600) {
+    let boss = null;
+    let bossDist = maxRange;
+    let highestHpEnemy = null;
+    let highestHp = -1;
+
+    for (let i = 0; i < r.enemies.length; i++) {
+      const e = r.enemies[i];
+      if (e.hp <= 0) continue;
+      const d = Math.hypot(e.x - x, e.y - y);
+      if (d > maxRange) continue;
+      if (e.isBoss && d < bossDist) { boss = e; bossDist = d; }
+      if (e.hp > highestHp) { highestHp = e.hp; highestHpEnemy = e; }
+    }
+    return boss || highestHpEnemy || findNearestEnemy(r, x, y, maxRange);
+  }
+
+  function findDensestPoint(r, cx, cy, maxRange = 300) {
+    let bestX = cx + r.player.facingX * 95;
+    let bestY = cy + r.player.facingY * 95;
+    let maxCount = 0;
+
+    for (let i = 0; i < r.enemies.length; i++) {
+      const cand = r.enemies[i];
+      if (cand.hp <= 0 || Math.hypot(cand.x - cx, cand.y - cy) > maxRange) continue;
+      let count = 0;
+      for (let j = 0; j < r.enemies.length; j++) {
+        const other = r.enemies[j];
+        if (other.hp > 0 && Math.hypot(other.x - cand.x, other.y - cand.y) <= 95) count++;
+      }
+      if (count > maxCount) { maxCount = count; bestX = cand.x; bestY = cand.y; }
+    }
+    return { x: bestX, y: bestY };
+  }
+
+  function recordDamage(r, cardId, amount) {
+    if (amount <= 0) return;
+    r.totalDamage += amount;
+    if (cardId) r.damageByCard[cardId] = (r.damageByCard[cardId] || 0) + amount;
+  }
+
+  function applyChill(r, enemy, stacksToAdd) {
+    if (!enemy || enemy.hp <= 0 || stacksToAdd <= 0) return;
+    const frostBoost = 1 + (r.synergyBoosts['霜雪'] || 0) * 0.20;
+    const added = Math.max(1, Math.round(stacksToAdd * frostBoost));
+
+    if (enemy.isBoss) {
+      enemy.slowTimer = Math.max(enemy.slowTimer, 1.2);
+      enemy.slowAmount = Math.max(enemy.slowAmount, 0.20);
+      return;
+    }
+
+    const durMult = r.poet.id === 'liqingzhao' ? 1.3 : 1.0;
+    enemy.slowTimer = Math.max(enemy.slowTimer, 2.5 * durMult);
+    enemy.slowAmount = Math.max(enemy.slowAmount, 0.28);
+
+    if (enemy.freezeImmunityTimer <= 0) {
+      enemy.chillStacks = Math.min(3, enemy.chillStacks + added);
+      enemy.chillTimer = 4.0;
+      if (enemy.chillStacks >= 3) {
+        enemy.chillStacks = 0;
+        enemy.chillTimer = 0;
+        enemy.freezeTimer = 1.5;
+        enemy.freezeImmunityTimer = 2.5;
+        spawnParticles(r, enemy.x, enemy.y, '#63b3ed', 6, 80, 3.2, 0.30, 'diamond');
+      }
+    }
+  }
+
+  function damageEnemy(r, enemy, rawDmg, tags = [], kbForce = 0, srcX = r.player.x, srcY = r.player.y, sourceCardId = null, chillAdd = 0, dotAdd = 0, dotDur = 3.0) {
+    if (!enemy || enemy.hp <= 0) return;
+
+    let dmg = rawDmg;
+    let isCrit = false;
+    if (enemy.vulnTimer > 0) dmg *= 1.20;
+    if (enemy.freezeTimer > 0 && r.activeSynergies['霜雪'] >= 4) dmg *= 1.25;
+
+    if (r.activeSynergies['孤舟'] >= 4) {
+      const isoBoost = 1 + (r.synergyBoosts['孤舟'] || 0) * 0.20;
+      let hasNeighbor = false;
+      for (let i = 0; i < r.enemies.length; i++) {
+        const o = r.enemies[i];
+        if (o !== enemy && o.hp > 0 && Math.hypot(o.x - enemy.x, o.y - enemy.y) < 95) { hasNeighbor = true; break; }
+      }
+      if (!hasNeighbor) dmg *= (1.30 * isoBoost);
+    }
+
+    if (r.activeSynergies['金戈'] >= 2) {
+      const critChance = 0.15 + (r.synergyBoosts['金戈'] || 0) * 0.06;
+      if (Math.random() < critChance) {
+        dmg *= 1.65;
+        isCrit = true;
+      }
+    }
+
+    const finalDmg = Math.max(1, dmg);
+    enemy.hp -= finalDmg;
+    enemy.hitFlash = 0.09;
+    recordDamage(r, sourceCardId, finalDmg);
+
+    if ((isCrit || enemy.isBoss) && r.floatTexts.length < 22 && Math.random() < (isCrit ? 0.85 : 0.45)) {
+      addFloatText(
+        enemy.x + (Math.random() - 0.5) * 14,
+        enemy.y - enemy.radius - 4,
+        isCrit ? `破陣 ${Math.round(finalDmg)}!` : `${Math.round(finalDmg)}`,
+        isCrit ? '#b33a2b' : '#2c241d'
+      );
+    }
+
+    const totalChill = chillAdd + (r.activeSynergies['霜雪'] >= 2 ? 1 : 0);
+    if (totalChill > 0) applyChill(r, enemy, totalChill);
+
+    if (dotAdd > 0 || tags.includes('離愁')) {
+      const durMult = r.poet.id === 'liqingzhao' ? 1.3 : 1.0;
+      const sorrowBase = r.activeSynergies['離愁'] >= 2 ? 1.25 : 1.0;
+      const sorrowBoost = 1 + (r.synergyBoosts['離愁'] || 0) * 0.20;
+      enemy.dotTimer = Math.max(enemy.dotTimer, dotDur * durMult);
+      enemy.dotSourceId = sourceCardId || enemy.dotSourceId || null;
+      enemy.dotDmg = Math.max(enemy.dotDmg, (dotAdd > 0 ? dotAdd : finalDmg * 0.42) * sorrowBase * sorrowBoost);
+    }
+
+    if (kbForce > 0 && !enemy.isBoss) {
+      const windMult = r.activeSynergies['風雨'] >= 2 ? 1.25 : 1.0;
+      const seaMult = (r.activeSynergies['江海'] >= 2 && tags.includes('江海'))
+        ? (1.20 + (r.synergyBoosts['江海'] || 0) * 0.20) : 1.0;
+      const force = kbForce * windMult * seaMult * (1 - enemy.kbResist);
+      const ang = Math.atan2(enemy.y - srcY, enemy.x - srcX);
+      enemy.vx += Math.cos(ang) * force;
+      enemy.vy += Math.sin(ang) * force;
+    }
+
+    if (enemy.hp <= 0) handleEnemyDeath(r, enemy, sourceCardId);
+  }
+
+  function handleEnemyDeath(r, enemy, sourceCardId) {
+    r.kills += 1;
+    r.enemyKillBreakdown[enemy.name] = (r.enemyKillBreakdown[enemy.name] || 0) + 1;
+
+    spawnParticles(r, enemy.x, enemy.y, enemy.isBoss ? '#c59b27' : '#29221d', enemy.isBoss ? 16 : 4, enemy.isBoss ? 170 : 80, enemy.isBoss ? 4.8 : 2.8, 0.28, enemy.isBoss ? 'spark' : 'dot');
+
+    const wineCardSlot = r.slots.find(s => s.cardId === 'ba_jiu');
+    if (wineCardSlot && wineCardSlot.level >= 3 && enemy.isBoss && r.player.wineHealCdTimer <= 0 && Math.random() < 0.20) {
+      r.player.wineHealCdTimer = 45.0;
+      restorePlayerLife(r, '把酒問青天');
+    }
+
+    const tigerSlot = r.slots.find(s => s.cardId === 'qi_tun');
+    if (tigerSlot && tigerSlot.level >= 3) {
+      r.slots.forEach(sl => { sl.timer = Math.max(0, sl.timer - 0.2); });
+    }
+
+    if (r.poet.id === 'xinqiji') {
+      r.player.xinNoKillTimer = 0;
+      const hasWine = r.imageryCounts['杯酒'] > 0;
+      r.player.xinCombo = Math.min(30, r.player.xinCombo + (hasWine ? 2 : 1));
+    }
+
+    if (r.activeSynergies['金戈'] >= 6 && r.kills % 12 === 0) {
+      spawnBeam(r, { type: 'nova', fx: 'gold_ring', x: r.player.x, y: r.player.y, radius: 150, color: '#9b2c2c', life: 0.38 });
+      damageEnemiesInCircle(r, r.player.x, r.player.y, 150, 60 * getAtkMult(r), 220, ['金戈'], sourceCardId);
+    }
+
+    if (r.activeSynergies['霜雪'] >= 6 && (enemy.freezeTimer > 0 || enemy.chillStacks > 0)) {
+      const shatterRad = 78 * (1 + (r.synergyBoosts['霜雪'] || 0) * 0.20);
+      spawnBeam(r, { type: 'nova', fx: 'frost_burst', x: enemy.x, y: enemy.y, radius: shatterRad, color: '#63b3ed', life: 0.32 });
+      spawnParticles(r, enemy.x, enemy.y, '#63b3ed', 8, 125, 3.6, 0.32, 'diamond');
+      damageEnemiesInCircle(r, enemy.x, enemy.y, shatterRad, 40 * getAtkMult(r), 100, ['霜雪'], sourceCardId, 1);
+    }
+
+    const hasWindSorrow = r.activeDuals.some(d => d.id === 'wind_sorrow');
+    if (enemy.dotTimer > 0 && (r.activeSynergies['離愁'] >= 6 || hasWindSorrow)) {
+      const spreadRad = 105 * (1 + (r.synergyBoosts['離愁'] || 0) * 0.20);
+      if (hasWindSorrow) {
+        for (let b = 0; b < 4; b++) {
+          const ang = (Math.PI * 2 / 4) * b + Math.random() * 0.4;
+          r.projectiles.push({
+            x: enemy.x, y: enemy.y, vx: Math.cos(ang) * 340, vy: Math.sin(ang) * 340,
+            radius: 6, fx: 'rain_needle', dmg: 22 * getAtkMult(r), pierce: 2, life: 1.0,
+            color: '#553c9a', tags: ['風雨', '離愁'], sourceCardId, hitIds: new Set(), trail: []
+          });
+        }
+      }
+      r.enemies.forEach(other => {
+        if (other !== enemy && other.hp > 0 && Math.hypot(other.x - enemy.x, other.y - enemy.y) <= spreadRad) {
+          other.dotTimer = Math.max(other.dotTimer, enemy.dotTimer);
+          other.dotDmg = Math.max(other.dotDmg, enemy.dotDmg);
+        }
+      });
+    }
+
+    if (r.poet.id === 'liqingzhao' && enemy.dotTimer > 0) {
+      r.zones.push({
+        kind: 'ink_stain', x: enemy.x, y: enemy.y, radius: 42, life: 2.5,
+        dmg: 16 * getAtkMult(r), tickTimer: 0.5, tags: ['離愁'],
+        sourceCardId: 'leng_leng', color: 'rgba(45, 35, 65, 0.34)'
+      });
+    }
+
+    if (r.inkSplatters.length < 55) {
+      r.inkSplatters.push({ x: enemy.x, y: enemy.y, r: enemy.radius * 0.85, alpha: 0.16 });
+    }
+
+    r.pickups.push({ kind: 'xp', x: enemy.x, y: enemy.y, value: enemy.xp, radius: enemy.isBoss ? 10 : 6 });
+
+    const soupChance = enemy.isBoss ? 0.35 : 0.018;
+    if (Math.random() < soupChance) {
+      r.pickups.push({ kind: 'soup', x: enemy.x + 10, y: enemy.y, radius: 11 });
+    } else if (enemy.isBoss || Math.random() < 0.022) {
+      const extraPool = ['magnet', 'mirror', 'ink_ingot'];
+      r.pickups.push({ kind: extraPool[Math.floor(Math.random() * extraPool.length)], x: enemy.x - 10, y: enemy.y, radius: 11 });
+    }
+  }
+
+  function damageEnemiesInCircle(r, cx, cy, radius, dmg, kb = 0, tags = [], sourceCardId = null, chillAdd = 0) {
+    for (let i = r.enemies.length - 1; i >= 0; i--) {
+      const e = r.enemies[i];
+      if (e.hp > 0 && Math.hypot(e.x - cx, e.y - cy) <= radius + e.radius) {
+        damageEnemy(r, e, dmg, tags, kb, cx, cy, sourceCardId, chillAdd);
+      }
+    }
+  }
+
+  function castCardSkill(r, slot, card, isClone = false, cloneOriginX = null, cloneOriginY = null) {
+    const ox = isClone ? cloneOriginX : r.player.x;
+    const oy = isClone ? cloneOriginY : r.player.y;
+    const lvMult = 1 + (slot.level - 1) * 0.35;
+    const dmgScale = isClone ? 0.45 : 1.0;
+    const baseDmg = (card.dmg || 20) * lvMult * getAtkMult(r) * dmgScale;
+    const areaMult = getAreaMult(r);
+    const windSpdMult = r.activeSynergies['風雨'] >= 2 ? 1.25 : 1.0;
+    const extraProj = (!isClone && r.activeSynergies['風雨'] >= 6) ? 1 : 0;
+
+    if (!isClone && r.poet.id === 'sushi' && card.tags.includes('杯酒')) {
+      r.player.sushiBuffTimer = 2.5;
+    }
+
+    if (!isClone && r.activeSynergies['杯酒'] >= 4) {
+      r.synergyTimers.castCounter += 1;
+      if (r.synergyTimers.castCounter >= 6) {
+        r.synergyTimers.castCounter = 0;
+        const wineBoost = 1 + (r.synergyBoosts['杯酒'] || 0) * 0.20;
+        const dense = findDensestPoint(r, ox, oy, 280);
+        const rad = 64 * areaMult;
+        spawnBeam(r, { type: 'nova', fx: 'wine_splash', x: dense.x, y: dense.y, radius: rad, color: '#dd6b20', life: 0.38 });
+        spawnParticles(r, dense.x, dense.y, '#dd6b20', 8, 120, 3.8, 0.34, 'spark');
+        damageEnemiesInCircle(r, dense.x, dense.y, rad, 42 * getAtkMult(r) * wineBoost, 150, ['杯酒'], card.id);
+      }
+    }
+
+    const nearest = findNearestEnemy(r, ox, oy);
+    const fallbackAng = Math.atan2(r.player.facingY || 0, r.player.facingX || 1);
+    const aimAngle = nearest ? Math.atan2(nearest.y - oy, nearest.x - ox) : fallbackAng;
+
+    switch (card.type) {
+      case 'projectile':
+      case 'dot_dart':
+      case 'frost_bolt': {
+        const count = (card.id === 'que_yue' && slot.level >= 3 ? 2 : (card.id === 'qian_shan' && slot.level >= 3 ? 2 : 1)) + extraProj;
+        for (let i = 0; i < count; i++) {
+          const ang = aimAngle + (i - (count - 1) / 2) * 0.16;
+          r.projectiles.push({
+            x: ox, y: oy,
+            vx: Math.cos(ang) * (card.speed || 420) * windSpdMult,
+            vy: Math.sin(ang) * (card.speed || 420) * windSpdMult,
+            radius: 6.5 * areaMult,
+            fx: card.fx,
+            dmg: baseDmg,
+            pierce: (card.pierce || 1) + (slot.level >= 2 ? 1 : 0),
+            life: 1.6,
+            color: card.color,
+            tags: card.tags,
+            sourceCardId: card.id,
+            chillAdd: (card.chill || 0) + (card.id === 'qian_shan' && slot.level >= 3 ? 1 : 0),
+            dotAdd: card.dotDmg || 0,
+            dotDur: card.dotDur || 3.0,
+            hitIds: new Set(),
+            trail: []
+          });
+        }
+        break;
+      }
+
+      case 'bounce_ripple': {
+        r.projectiles.push({
+          x: ox, y: oy,
+          vx: Math.cos(aimAngle) * 390 * windSpdMult,
+          vy: Math.sin(aimAngle) * 390 * windSpdMult,
+          radius: 8 * areaMult,
+          fx: card.fx,
+          dmg: baseDmg,
+          pierce: (card.bounces || 3) + slot.level,
+          isBounce: true,
+          life: 1.8,
+          color: card.color,
+          tags: card.tags,
+          sourceCardId: card.id,
+          hitIds: new Set(),
+          trail: []
+        });
+        break;
+      }
+
+      case 'pierce_blade': {
+        r.projectiles.push({
+          x: ox, y: oy,
+          vx: Math.cos(aimAngle) * 430 * windSpdMult,
+          vy: Math.sin(aimAngle) * 430 * windSpdMult,
+          radius: (card.radius || 22) * areaMult * (1 + (slot.level - 1) * 0.16),
+          fx: card.fx,
+          dmg: baseDmg,
+          pierce: (card.pierce || 6) + slot.level * 2,
+          life: 1.5,
+          perPierceBonus: 0.10,
+          pierceCount: 0,
+          color: card.color,
+          tags: card.tags,
+          sourceCardId: card.id,
+          hitIds: new Set(),
+          trail: []
+        });
+        break;
+      }
+
+      case 'nova':
+      case 'expanding_ring': {
+        const rad = (card.radius || 76) * areaMult * (1 + (slot.level - 1) * 0.16);
+        const kb = (card.knockback || 140) * (card.id === 'chui_jiao' && slot.level >= 3 ? 1.4 : 1);
+        spawnBeam(r, { type: 'nova', fx: card.fx, x: ox, y: oy, radius: rad, color: card.color, life: 0.38 });
+        spawnParticles(r, ox, oy, card.color, 8, 130, 3.5, 0.32, card.fx === 'ink_shock' ? 'spark' : 'dot');
+        damageEnemiesInCircle(r, ox, oy, rad, baseDmg, kb, card.tags, card.id);
+        break;
+      }
+
+      case 'scatter': {
+        const count = (card.count || 5) + (slot.level - 1) * 2 + extraProj;
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 / count) * i + r.time * 0.7;
+          r.projectiles.push({
+            x: ox, y: oy,
+            vx: Math.cos(ang) * 320 * windSpdMult,
+            vy: Math.sin(ang) * 320 * windSpdMult,
+            radius: 6.5 * areaMult,
+            fx: card.fx,
+            dmg: baseDmg,
+            pierce: 1,
+            applyVuln: true,
+            life: 1.2,
+            color: card.color,
+            tags: card.tags,
+            sourceCardId: card.id,
+            hitIds: new Set(),
+            trail: []
+          });
+        }
+        break;
+      }
+
+      case 'passive_wind': {
+        const rad = (slot.level >= 3 ? 85 : 58) * areaMult;
+        const wx = ox + Math.cos(aimAngle) * 40;
+        const wy = oy + Math.sin(aimAngle) * 40;
+        spawnBeam(r, { type: 'slash', fx: 'breeze_arc', x: ox, y: oy, radius: rad * 1.15, angle: aimAngle, color: card.color, life: 0.32 });
+        spawnParticles(r, wx, wy, '#2f855a', 6, 105, 3.2, 0.28, 'petal');
+        damageEnemiesInCircle(r, wx, wy, rad, baseDmg, 180, card.tags, card.id);
+        break;
+      }
+
+      case 'wave':
+      case 'tiger_charge':
+      case 'frost_cavalry': {
+        const seaMult = (r.activeSynergies['江海'] >= 2 && card.tags.includes('江海'))
+          ? (1.20 + (r.synergyBoosts['江海'] || 0) * 0.20) : 1.0;
+        const rad = (card.radius || 34) * areaMult * seaMult * (1 + (slot.level - 1) * 0.22);
+        const wLife = (card.waveLife || 0.72) * (1 + (slot.level - 1) * 0.14);
+        const ang = aimAngle;
+        r.projectiles.push({
+          x: ox + Math.cos(ang) * 20,
+          y: oy + Math.sin(ang) * 20,
+          vx: Math.cos(ang) * 310 * windSpdMult,
+          vy: Math.sin(ang) * 310 * windSpdMult,
+          radius: rad,
+          fx: card.fx,
+          dmg: baseDmg,
+          pierce: 99,
+          life: wLife,
+          knockback: (card.knockback || 210) * seaMult,
+          chillAdd: card.chill || 0,
+          color: card.color,
+          isWave: true,
+          tags: card.tags,
+          sourceCardId: card.id,
+          hitIds: new Set(),
+          trail: []
+        });
+        if (!isClone && card.type === 'frost_cavalry') {
+          r.zones.push({
+            kind: 'ice_path', x: ox + Math.cos(ang) * 90, y: oy + Math.sin(ang) * 90,
+            radius: 46 * areaMult, life: 2.5, dmg: 14 * getAtkMult(r), tickTimer: 0.45,
+            tags: ['霜雪', '金戈'], sourceCardId: card.id, color: 'rgba(66, 153, 225, 0.26)'
+          });
+        }
+        break;
+      }
+
+      case 'ice_wave': {
+        const dirs = (slot.level >= 3) ? [0, Math.PI / 2, Math.PI, -Math.PI / 2] : [aimAngle, aimAngle + Math.PI];
+        dirs.forEach(ang => {
+          r.projectiles.push({
+            x: ox, y: oy,
+            vx: Math.cos(ang) * 320 * windSpdMult,
+            vy: Math.sin(ang) * 320 * windSpdMult,
+            radius: (card.radius || 42) * areaMult * (1 + (slot.level - 1) * 0.18),
+            fx: card.fx,
+            dmg: baseDmg,
+            pierce: 99,
+            life: (card.waveLife || 0.78) * (1 + (slot.level - 1) * 0.12),
+            knockback: 165,
+            chillAdd: slot.level >= 3 ? 3 : 2,
+            color: card.color,
+            isWave: true,
+            tags: card.tags,
+            sourceCardId: card.id,
+            hitIds: new Set(),
+            trail: []
+          });
+        });
+        break;
+      }
+
+      case 'zone':
+      case 'moon_domain': {
+        const dense = findDensestPoint(r, ox, oy, 280);
+        const rad = (card.radius || 74) * areaMult * (1 + (slot.level - 1) * 0.18);
+        const dur = (card.duration || 3.0) + (slot.level - 1) * 0.3;
+        r.zones.push({
+          kind: card.type,
+          x: card.type === 'moon_domain' ? ox : dense.x,
+          y: card.type === 'moon_domain' ? oy : dense.y,
+          radius: rad,
+          life: dur,
+          maxLife: dur,
+          dmg: baseDmg * 0.6,
+          tickTimer: 0.45,
+          tags: card.tags,
+          sourceCardId: card.id,
+          color: card.type === 'moon_domain' ? 'rgba(197, 155, 39, 0.22)' : 'rgba(85, 60, 154, 0.25)'
+        });
+        break;
+      }
+
+      case 'frost_pillar': {
+        const dense = findDensestPoint(r, ox, oy, 280);
+        const rad = (card.radius || 76) * areaMult * (1 + (slot.level - 1) * 0.18);
+        spawnBeam(r, { type: 'nova', fx: 'frost_burst', x: dense.x, y: dense.y, radius: rad, color: card.color, life: 0.42 });
+        spawnParticles(r, dense.x, dense.y, '#63b3ed', 9, 130, 3.8, 0.35, 'diamond');
+        r.enemies.forEach(e => {
+          if (e.hp > 0 && Math.hypot(e.x - dense.x, e.y - dense.y) <= rad + e.radius) {
+            const extra = e.chillStacks > 0 ? 1 : 0;
+            damageEnemy(r, e, baseDmg, card.tags, 90, dense.x, dense.y, card.id, (card.chill || 2) + extra);
+          }
+        });
+        break;
+      }
+
+      case 'slash': {
+        const rad = (card.radius || 78) * areaMult * (1 + (slot.level - 1) * 0.18);
+        const sx = ox + Math.cos(aimAngle) * (rad * 0.55);
+        const sy = oy + Math.sin(aimAngle) * (rad * 0.55);
+        spawnBeam(r, { type: 'slash', fx: 'blade_arc', x: ox, y: oy, radius: rad * 1.18, angle: aimAngle, color: card.color, life: 0.30 });
+        spawnParticles(r, sx, sy, '#b33a2b', 7, 125, 3.5, 0.28, 'spark');
+        damageEnemiesInCircle(r, sx, sy, rad, baseDmg, 140, card.tags, card.id);
+        break;
+      }
+
+      case 'boomerang': {
+        const count = (slot.level >= 2 ? 2 : 1) + extraProj;
+        for (let i = 0; i < count; i++) {
+          const ang = aimAngle + (i - (count - 1) / 2) * 0.35;
+          r.projectiles.push({
+            x: ox, y: oy,
+            vx: Math.cos(ang) * 370 * windSpdMult,
+            vy: Math.sin(ang) * 370 * windSpdMult,
+            radius: 10 * areaMult,
+            fx: card.fx,
+            dmg: baseDmg,
+            pierce: 99,
+            life: 1.4,
+            isBoomerang: true,
+            elapsed: 0,
+            color: card.color,
+            tags: card.tags,
+            sourceCardId: card.id,
+            hitIds: new Set(),
+            trail: []
+          });
+        }
+        break;
+      }
+
+      case 'wine_bomb': {
+        const bombs = slot.level >= 3 ? 2 : 1;
+        for (let b = 0; b < bombs; b++) {
+          const dense = findDensestPoint(r, ox, oy, 280);
+          const tx = dense.x + (Math.random() - 0.5) * 40;
+          const ty = dense.y + (Math.random() - 0.5) * 40;
+          const rad = (card.radius || 66) * areaMult * (1 + (slot.level - 1) * 0.18);
+          spawnBeam(r, { type: 'nova', fx: 'wine_splash', x: tx, y: ty, radius: rad, color: card.color, life: 0.38 });
+          spawnParticles(r, tx, ty, '#dd6b20', 8, 130, 3.8, 0.34, 'spark');
+          damageEnemiesInCircle(r, tx, ty, rad, baseDmg, 150, card.tags, card.id);
+        }
+        break;
+      }
+
+      case 'tether': {
+        const dense = findDensestPoint(r, ox, oy, 280);
+        const rad = (card.radius || 105) * areaMult * (1 + (slot.level - 1) * 0.16);
+        const pullFactor = slot.level >= 3 ? 0.55 : 0.40;
+        spawnBeam(r, { type: 'nova', fx: 'silk_vortex', x: dense.x, y: dense.y, radius: rad, color: card.color, life: 0.44 });
+        r.enemies.forEach(e => {
+          if (e.hp > 0 && Math.hypot(e.x - dense.x, e.y - dense.y) <= rad) {
+            if (!e.isBoss) {
+              e.x += (dense.x - e.x) * pullFactor;
+              e.y += (dense.y - e.y) * pullFactor;
+            }
+            damageEnemy(r, e, baseDmg, card.tags, 0, dense.x, dense.y, card.id, 0, card.dotDmg || 28, 3.2);
+          }
+        });
+        break;
+      }
+
+      case 'phantom_strike': {
+        const strikes = 2 + slot.level;
+        const prio = findPriorityTarget(r, ox, oy, 340);
+        for (let i = 0; i < strikes; i++) {
+          const target = (i === 0 && prio) ? prio : findNearestEnemy(r, ox, oy, 340);
+          if (!target) break;
+          const bossBonus = target.isBoss ? 1.30 : 1.0;
+          spawnBeam(r, { type: 'cross_slash', fx: 'cross_slash', x: target.x, y: target.y, radius: 46 * areaMult, angle: Math.random() * Math.PI, color: card.color, life: 0.32 });
+          spawnParticles(r, target.x, target.y, '#2b6cb0', 6, 120, 3.4, 0.28, 'spark');
+          damageEnemy(r, target, baseDmg * bossBonus, card.tags, 70, ox, oy, card.id);
+        }
+        break;
+      }
+
+      case 'west_wind': {
+        const rad = (card.radius || 185) * areaMult * (1 + (slot.level - 1) * 0.16);
+        spawnBeam(r, { type: 'nova', fx: 'gale_ring', x: ox, y: oy, radius: rad, color: card.color, life: 0.46 });
+        spawnParticles(r, ox, oy, '#38b2ac', 10, 160, 3.5, 0.36, 'diamond');
+        r.enemies.forEach(e => {
+          if (e.hp > 0 && Math.hypot(e.x - ox, e.y - oy) <= rad) {
+            const hasDebuff = e.slowTimer > 0 || e.dotTimer > 0 || e.freezeTimer > 0;
+            damageEnemy(r, e, hasDebuff ? baseDmg * 2.0 : baseDmg, card.tags, 190, ox, oy, card.id);
+          }
+        });
+        break;
+      }
+
+      default:
+        break;
+    }
+
+    if (!isClone && ['nova', 'expanding_ring', 'slash', 'tiger_charge', 'frost_cavalry'].includes(card.type) && r.activeDuals.some(d => d.id === 'rain_halberd')) {
+      r.projectiles.push({
+        x: ox, y: oy, vx: Math.cos(aimAngle) * 380, vy: Math.sin(aimAngle) * 380,
+        radius: 7 * areaMult, fx: 'rain_needle', dmg: 22 * getAtkMult(r), pierce: 3, life: 1.3,
+        color: '#2b6cb0', tags: ['金戈', '風雨'], sourceCardId: card.id, hitIds: new Set(), trail: []
+      });
+    }
+
+    if (!isClone && card.type !== 'shield_card' && card.type !== 'orbit' && r.activeDuals.some(d => d.id === 'moon_wine')) {
+      for (const side of [-1, 1]) {
+        castCardSkill(r, slot, card, true, r.player.x + side * 32, r.player.y - 10);
+      }
+    }
+  }
+
+  /* ============================================================================
+   * 七、 主更新迴圈
+   * ============================================================================ */
+
+  function checkLevelUpTrigger(r) {
+    while (r.xp >= r.nextXp) {
+      r.xp -= r.nextXp;
+      r.level += 1;
+      r.nextXp = getExpNeeded(r.level);
+      r.pendingLevelUps += 1;
+    }
+    if (r.pendingLevelUps > 0 && gameState === 'PLAYING') openLevelUpModal();
+  }
+
+  function updateGame(dt) {
+    if (gameState !== 'PLAYING' || !run) return;
+
+    run.time += dt;
+    if (run.shakeTimer > 0) run.shakeTimer -= dt;
+
+    const p = run.player;
+    if (p.invulnTimer > 0) p.invulnTimer -= dt;
+    if (p.wineHealCdTimer > 0) p.wineHealCdTimer -= dt;
+    if (p.sushiBuffTimer > 0) p.sushiBuffTimer -= dt;
+    if (p.yanBuffTimer > 0) p.yanBuffTimer -= dt;
+    if (p.yueBuffTimer > 0) p.yueBuffTimer -= dt;
+    if (p.hasteTimer > 0) p.hasteTimer -= dt;
+
+    if (run.poet.id === 'xinqiji' && p.xinCombo > 0) {
+      p.xinNoKillTimer += dt;
+      if (p.xinNoKillTimer >= 4.0) {
+        p.xinDecayTick += dt;
+        while (p.xinDecayTick >= 0.5 && p.xinCombo > 0) {
+          p.xinDecayTick -= 0.5;
+          p.xinCombo -= 1;
+        }
+      }
+    }
+
+    if (p.hasShieldSkill && !p.shieldReady) {
+      const hasteMult = p.hasteTimer > 0 ? 1.8 : 1.0;
+      p.shieldTimer += dt * hasteMult;
+      if (p.shieldTimer >= p.shieldMaxCd) {
+        p.shieldTimer = 0;
+        p.shieldReady = true;
+        addFloatText(p.x, p.y - 28, '無敵盾就緒', '#319795');
+        spawnParticles(run, p.x, p.y, '#319795', 8, 85, 3.4, 0.34, 'spark');
+      }
+    }
+
+    let mx = 0, my = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+    if (touchInput.active) { mx = touchInput.dx; my = touchInput.dy; }
+
+    const len = Math.hypot(mx, my);
+    if (len > 0.01) {
+      mx /= len;
+      my /= len;
+      p.facingX = mx;
+      p.facingY = my;
+      p.walkPhase += dt * 11;
+
+      const curSpeed = getMoveSpeed(run);
+      const stepX = mx * curSpeed * dt;
+      const stepY = my * curSpeed * dt;
+      p.x += stepX;
+      p.y += stepY;
+
+      p.trailTimer -= dt;
+      if (p.trailTimer <= 0) {
+        p.trailTimer = 0.085;
+        spawnParticles(run, p.x, p.y + 8, run.poet.color, 1, 22, 3.4, 0.25, 'dot');
+      }
+
+      if (run.poet.id === 'liuyong' && p.liuTriggers < 30) {
+        p.liuTravelDist += Math.hypot(stepX, stepY);
+        while (p.liuTravelDist >= 350 && p.liuTriggers < 30) {
+          p.liuTravelDist -= 350;
+          p.liuTriggers += 1;
+          p.pickupRange = Math.min(p.basePickupRange + 60, p.pickupRange + 2);
+          const near = findNearestEnemy(run, p.x, p.y);
+          const ang = near ? Math.atan2(near.y - p.y, near.x - p.x) : Math.atan2(my, mx);
+          run.projectiles.push({
+            x: p.x, y: p.y, vx: Math.cos(ang) * 450, vy: Math.sin(ang) * 450,
+            radius: 9, fx: 'crescent', dmg: 30 * getAtkMult(run), pierce: 3, life: 1.3,
+            color: '#c59b27', tags: ['明月', '孤舟'], sourceCardId: 'yang_liu', hitIds: new Set(), trail: []
+          });
+        }
+      }
+
+      if (run.activeSynergies['杯酒'] >= 2) {
+        p.wineTrailTimer -= dt;
+        if (p.wineTrailTimer <= 0) {
+          p.wineTrailTimer = 0.45;
+          if (run.poet.id === 'sushi') p.sushiBuffTimer = 2.5;
+          run.zones.push({
+            kind: 'wine_puddle', x: p.x, y: p.y, radius: 32, life: 3.0, maxLife: 3.0,
+            dmg: 8 * getAtkMult(run), tickTimer: 0.5, tags: ['杯酒'], color: 'rgba(180, 83, 9, 0.22)'
+          });
+        }
+      }
+
+      if (run.activeDuals.some(d => d.id === 'iron_ice')) {
+        p.iceTrailTimer -= dt;
+        if (p.iceTrailTimer <= 0) {
+          p.iceTrailTimer = 0.35;
+          run.zones.push({
+            kind: 'ice_path', x: p.x, y: p.y, radius: 32, life: 2.8, maxLife: 2.8,
+            dmg: 14 * getAtkMult(run), tickTimer: 0.45, tags: ['霜雪', '金戈'], color: 'rgba(99, 179, 237, 0.28)'
+          });
+        }
+      }
+    }
+
+    const cdMult = getCdMult(run);
+    const areaMult = getAreaMult(run);
+    run.slots.forEach(slot => {
+      const card = WORD_CARDS.find(c => c.id === slot.cardId);
+      if (!card) return;
+      if (card.type === 'shield_card') {
+        slot.maxCd = p.shieldMaxCd;
+        slot.timer = p.shieldReady ? 0 : Math.max(0, p.shieldMaxCd - p.shieldTimer);
+        return;
+      }
+
+      if (card.type === 'orbit') {
+        p.orbitAngle += dt * (2.6 + slot.level * 0.45 + (slot.level >= 3 ? 0.9 : 0));
+        const orbCount = slot.level;
+        const orbRad = (card.orbitRadius || 68) * areaMult;
+        slot.maxCd = Math.max(0.15, (card.cd || 0.22) * cdMult);
+        slot.timer -= dt;
+        const shouldHit = slot.timer <= 0;
+        if (shouldHit) slot.timer = slot.maxCd;
+
+        for (let k = 0; k < orbCount; k++) {
+          const ang = p.orbitAngle + (Math.PI * 2 / orbCount) * k;
+          const ox = p.x + Math.cos(ang) * orbRad;
+          const oy = p.y + Math.sin(ang) * orbRad;
+          if (shouldHit) {
+            damageEnemiesInCircle(run, ox, oy, 19 * areaMult, card.dmg * (1 + (slot.level - 1) * 0.35) * getAtkMult(run), 55, card.tags, card.id);
+          }
+        }
+        return;
+      }
+
+      slot.maxCd = Math.max(0.25, card.cd * cdMult);
+      slot.timer -= dt;
+      if (slot.timer <= 0) {
+        slot.timer = slot.maxCd;
+        castCardSkill(run, slot, card, false);
+      }
+    });
+
+    updateSynergyPassives(run, dt);
+    updateWaveAndSpawning(run, dt);
+    updateProjectiles(run, dt);
+    updateZones(run, dt);
+    updateEnemies(run, dt);
+    updateEnemyProjectiles(run, dt);
+    updatePickups(run, dt);
+    updateEffects(run, dt);
+
+    updateHud();
+  }
+
+  function updateSynergyPassives(r, dt) {
+    const p = r.player;
+    const areaMult = getAreaMult(r);
+
+    if (r.activeSynergies['風雨'] >= 4) {
+      r.synergyTimers.rainArrow -= dt;
+      if (r.synergyTimers.rainArrow <= 0) {
+        const windBoost = 1 + (r.synergyBoosts['風雨'] || 0) * 0.20;
+        r.synergyTimers.rainArrow = 2.2;
+        r.enemies.filter(e => e.hp > 0).slice(0, 4).forEach(t => {
+          spawnBeam(r, { type: 'nova', fx: 'rain_needle', x: t.x, y: t.y, radius: 38, color: '#2b6cb0', life: 0.25 });
+          damageEnemy(r, t, 30 * getAtkMult(r) * windBoost, ['風雨'], 80, p.x, p.y, null);
+        });
+      }
+    }
+
+    if (r.activeSynergies['風雨'] >= 6) {
+      damageEnemiesInCircle(r, p.x, p.y, 82 * areaMult, 12 * getAtkMult(r) * dt * 6, 70 * dt * 8, ['風雨'], null);
+    }
+
+    if (r.activeSynergies['明月'] >= 4) {
+      r.synergyTimers.moonPillar -= dt;
+      if (r.synergyTimers.moonPillar <= 0) {
+        const moonBoost = 1 + (r.synergyBoosts['明月'] || 0) * 0.20;
+        const rad = 70 * areaMult;
+        r.synergyTimers.moonPillar = 3.2;
+        const t = findNearestEnemy(r, p.x, p.y, 400);
+        if (t) {
+          spawnBeam(r, { type: 'nova', fx: 'moon_pillar', x: t.x, y: t.y, radius: rad, color: '#c59b27', life: 0.40 });
+          r.enemies.forEach(e => {
+            if (e.hp > 0 && Math.hypot(e.x - t.x, e.y - t.y) <= rad) {
+              e.vulnTimer = Math.max(e.vulnTimer, 3.0);
+              damageEnemy(r, e, 45 * getAtkMult(r) * moonBoost, ['明月'], 0, t.x, t.y, null);
+            }
+          });
+        }
+      }
+    }
+
+    if (r.activeSynergies['明月'] >= 6) {
+      const rad = 160 * areaMult;
+      r.enemies.forEach(e => {
+        if (e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) <= rad) {
+          const cap = e.isBoss ? 0.20 : 0.30;
+          e.slowTimer = Math.max(e.slowTimer, 0.3);
+          e.slowAmount = Math.max(e.slowAmount, cap);
+        }
+      });
+    }
+
+    if (r.activeSynergies['江海'] >= 6) {
+      r.synergyTimers.seaTide -= dt;
+      if (r.synergyTimers.seaTide <= 0) {
+        const seaBoost = 1 + (r.synergyBoosts['江海'] || 0) * 0.20;
+        r.synergyTimers.seaTide = 4.8;
+        const rad = 240 * areaMult;
+        spawnBeam(r, { type: 'nova', fx: 'tide_ring', x: p.x, y: p.y, radius: rad, color: '#2c7a7b', life: 0.45 });
+        damageEnemiesInCircle(r, p.x, p.y, rad, 70 * getAtkMult(r) * seaBoost, 280, ['江海'], null);
+      }
+    }
+
+    if (r.activeSynergies['金戈'] >= 4) {
+      r.synergyTimers.ironCavalry -= dt;
+      if (r.synergyTimers.ironCavalry <= 0) {
+        const goldBoost = 1 + (r.synergyBoosts['金戈'] || 0) * 0.20;
+        r.synergyTimers.ironCavalry = 3.6;
+        const near = findNearestEnemy(r, p.x, p.y);
+        const ang = near ? Math.atan2(near.y - p.y, near.x - p.x) : Math.atan2(p.facingY, p.facingX);
+        r.projectiles.push({
+          x: p.x, y: p.y, vx: Math.cos(ang) * 460, vy: Math.sin(ang) * 460,
+          radius: 26 * areaMult, fx: 'tiger_wave', dmg: 52 * getAtkMult(r) * goldBoost,
+          pierce: 99, life: 0.9, isWave: true, color: '#9b2c2c', tags: ['金戈'], sourceCardId: null, hitIds: new Set(), trail: []
+        });
+      }
+    }
+
+    if (r.activeSynergies['孤舟'] >= 6) {
+      r.synergyTimers.lonelySlash -= dt;
+      if (r.synergyTimers.lonelySlash <= 0) {
+        const boatBoost = 1 + (r.synergyBoosts['孤舟'] || 0) * 0.20;
+        r.synergyTimers.lonelySlash = 2.4;
+        const prio = findPriorityTarget(r, p.x, p.y, 420);
+        if (prio) {
+          spawnBeam(r, { type: 'cross_slash', fx: 'cross_slash', x: prio.x, y: prio.y, radius: 50 * areaMult, angle: Math.random() * Math.PI, color: '#2f855a', life: 0.30 });
+          damageEnemy(r, prio, 78 * getAtkMult(r) * boatBoost, ['孤舟'], 100, p.x, p.y, null);
+        }
+      }
+    }
+  }
+
+  function updateWaveAndSpawning(r, dt) {
+    r.waveTimer -= dt;
+
+    if (r.wavePhase === 'COMBAT') {
+      if (r.wave % 3 === 0 && !r.bossSpawnedThisWave) {
+        r.bossSpawnedThisWave = true;
+        spawnBossForWave(r);
+      }
+
+      const normalCount = r.enemies.filter(e => !e.isBoss && e.hp > 0).length;
+      if (normalCount >= 130) r.spawnPausedByCap = true;
+      else if (normalCount <= 110) r.spawnPausedByCap = false;
+
+      const spawnInterval = Math.max(0.22, 1.05 - r.wave * 0.065);
+      r.spawnTimer -= dt;
+      if (r.spawnTimer <= 0) {
+        r.spawnTimer = spawnInterval;
+        if (!r.spawnPausedByCap) {
+          const densityBonus = r.wave >= 5 ? Math.floor((r.wave - 5) / 5) + 1 : 0;
+          const batch = 1 + densityBonus;
+          for (let b = 0; b < batch; b++) {
+            const cur = r.enemies.filter(e => !e.isBoss && e.hp > 0).length;
+            if (cur < 130) spawnEnemyForWave(r);
+          }
+        }
+      }
+
+      const activeBoss = r.enemies.find(e => e.isBoss && e.hp > 0);
+      if (r.waveTimer <= 0 && !activeBoss) {
+        r.wavePhase = 'INTERVAL';
+        r.waveTimer = 5.0;
+        const nextWave = r.wave + 1;
+        pushCenterBanner(`第 ${r.wave} 波結束！下波：${getWavePreviewText(nextWave)}`, 'wave');
+      }
+    } else if (r.wavePhase === 'INTERVAL') {
+      if (r.waveTimer <= 0) {
+        r.wave += 1;
+        r.wavePhase = 'COMBAT';
+        r.waveTimer = getWaveDuration(r.wave);
+        r.bossSpawnedThisWave = false;
+        pushCenterBanner(`第 ${r.wave} 波・開戰！`, 'wave');
+      }
+    }
+  }
+
+  function updateProjectiles(r, dt) {
+    for (let i = r.projectiles.length - 1; i >= 0; i--) {
+      const proj = r.projectiles[i];
+      proj.life -= dt;
+      if (proj.life <= 0) { r.projectiles.splice(i, 1); continue; }
+
+      // 記錄短軌跡（用於渲染劍氣／月光／水流拖尾）
+      if (proj.trail) {
+        proj.trail.push({ x: proj.x, y: proj.y });
+        if (proj.trail.length > 6) proj.trail.shift();
+      }
+
+      if (proj.isBoomerang) {
+        proj.elapsed += dt;
+        if (proj.elapsed > 0.5) {
+          const ang = Math.atan2(r.player.y - proj.y, r.player.x - proj.x);
+          proj.vx = Math.cos(ang) * 410;
+          proj.vy = Math.sin(ang) * 410;
+          if (Math.hypot(r.player.x - proj.x, r.player.y - proj.y) < 22) {
+            r.projectiles.splice(i, 1);
+            continue;
+          }
+        }
+      }
+
+      proj.x += proj.vx * dt;
+      proj.y += proj.vy * dt;
+
+      for (let j = r.enemies.length - 1; j >= 0; j--) {
+        const e = r.enemies[j];
+        if (e.hp <= 0 || proj.hitIds.has(e.id)) continue;
+        if (Math.hypot(e.x - proj.x, e.y - proj.y) <= proj.radius + e.radius) {
+          proj.hitIds.add(e.id);
+          const mult = 1 + (proj.pierceCount || 0) * (proj.perPierceBonus || 0);
+          proj.pierceCount = (proj.pierceCount || 0) + 1;
+          if (proj.applyVuln) e.vulnTimer = Math.max(e.vulnTimer, 2.5);
+          spawnParticles(r, proj.x, proj.y, proj.color || '#2c7a7b', 3, 75, 2.8, 0.22, proj.fx === 'petal' ? 'petal' : 'spark');
+          damageEnemy(r, e, proj.dmg * mult, proj.tags || [], proj.knockback || 50, proj.x, proj.y, proj.sourceCardId, proj.chillAdd || 0, proj.dotAdd || 0, proj.dotDur || 3.0);
+          proj.pierce -= 1;
+
+          if (proj.isBounce && proj.pierce > 0) {
+            const nextTarget = r.enemies.find(ne => ne.hp > 0 && !proj.hitIds.has(ne.id) && Math.hypot(ne.x - proj.x, ne.y - proj.y) < 200);
+            if (nextTarget) {
+              const bAng = Math.atan2(nextTarget.y - proj.y, nextTarget.x - proj.x);
+              proj.vx = Math.cos(bAng) * 400;
+              proj.vy = Math.sin(bAng) * 400;
+            }
+          }
+
+          if (proj.pierce <= 0) { r.projectiles.splice(i, 1); break; }
+        }
+      }
+    }
+  }
+
+  function updateZones(r, dt) {
+    for (let i = r.zones.length - 1; i >= 0; i--) {
+      const z = r.zones[i];
+      z.life -= dt;
+      if (z.life <= 0) {
+        if (z.kind === 'enemy_meteor') {
+          spawnBeam(r, { type: 'nova', x: z.x, y: z.y, radius: z.radius, color: '#b33a2b', life: 0.28 });
+          if (Math.hypot(r.player.x - z.x, r.player.y - z.y) <= z.radius + r.player.radius * 0.7) {
+            hurtPlayer(r, z.x, z.y);
+          }
+        }
+        r.zones.splice(i, 1);
+        continue;
+      }
+
+      if (z.kind !== 'enemy_meteor' && z.kind !== 'enemy_poison') {
+        if (z.kind === 'moon_domain') { z.x = r.player.x; z.y = r.player.y; }
+        z.tickTimer -= dt;
+        if (z.tickTimer <= 0) {
+          z.tickTimer = 0.45;
+          r.enemies.forEach(e => {
+            if (e.hp > 0 && Math.hypot(e.x - z.x, e.y - z.y) <= z.radius + e.radius) {
+              if (z.kind === 'ice_path' && !e.isBoss) {
+                applyChill(r, e, 1);
+              } else {
+                const cap = e.isBoss ? 0.20 : 0.32;
+                e.slowTimer = Math.max(e.slowTimer, 0.8);
+                e.slowAmount = Math.max(e.slowAmount, cap);
+              }
+              damageEnemy(r, e, z.dmg, z.tags || [], 0, z.x, z.y, z.sourceCardId);
+            }
+          });
+        }
+      } else if (z.kind === 'enemy_poison') {
+        if (Math.hypot(r.player.x - z.x, r.player.y - z.y) <= z.radius + r.player.radius * 0.6) {
+          hurtPlayer(r, z.x, z.y);
+        }
+      }
+    }
+  }
+
+  function updateEnemies(r, dt) {
+    const p = r.player;
+
+    for (let i = r.enemies.length - 1; i >= 0; i--) {
+      const e = r.enemies[i];
+      if (e.hp <= 0) { r.enemies.splice(i, 1); continue; }
+
+      if (e.hitFlash > 0) e.hitFlash -= dt;
+      if (e.slowTimer > 0) e.slowTimer -= dt;
+      if (e.freezeTimer > 0) e.freezeTimer -= dt;
+      if (e.freezeImmunityTimer > 0) e.freezeImmunityTimer -= dt;
+      if (e.vulnTimer > 0) e.vulnTimer -= dt;
+      if (e.hasteBuffTimer > 0) e.hasteBuffTimer -= dt;
+
+      if (e.chillTimer > 0) {
+        e.chillTimer -= dt;
+        if (e.chillTimer <= 0) e.chillStacks = 0;
+      }
+
+      if (e.dotTimer > 0) {
+        e.dotTimer -= dt;
+        const dotLoss = e.dotDmg * dt;
+        e.hp -= dotLoss;
+        recordDamage(r, e.dotSourceId || null, dotLoss);
+        if (e.hp <= 0) {
+          handleEnemyDeath(r, e, e.dotSourceId || null);
+          r.enemies.splice(i, 1);
+          continue;
+        }
+      }
+
+      if (e.isBoss && !e.enraged && e.hp <= e.maxHp * 0.5) {
+        e.enraged = true;
+        e.speed *= 1.25;
+        e.atkCd *= 0.75;
+        pushCenterBanner(`⚠️ ${e.name} 半血狂暴！`, 'boss');
+        triggerScreenShake(r, 0.3, 5);
+      }
+
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+      e.vx *= Math.pow(0.06, dt);
+      e.vy *= Math.pow(0.06, dt);
+
+      if (e.freezeTimer > 0) continue;
+
+      const dx = p.x - e.x;
+      const dy = p.y - e.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const nx = dx / dist;
+      const ny = dy / dist;
+
+      let moveMult = 1.0;
+      if (e.slowTimer > 0) {
+        const effSlow = e.isBoss ? Math.min(0.20, e.slowAmount) : e.slowAmount;
+        moveMult *= (1 - effSlow);
+      }
+      if (e.hasteBuffTimer > 0) moveMult *= 1.35;
+
+      if (e.dotTimer > 0 && r.activeSynergies['離愁'] >= 4 && !e.isBoss) {
+        e.x += nx * 18 * dt;
+        e.y += ny * 18 * dt;
+      }
+
+      if (e.isBoss) {
+        e.x += nx * e.speed * moveMult * dt;
+        e.y += ny * e.speed * moveMult * dt;
+        e.atkTimer -= dt;
+        if (e.atkTimer <= 0) { e.atkTimer = e.atkCd; performBossAttack(r, e, nx, ny); }
+      } else if (e.kind === 'dongchang') {
+        if (dist > 250) { e.x += nx * e.speed * moveMult * dt; e.y += ny * e.speed * moveMult * dt; }
+        e.atkTimer -= dt;
+        if (e.atkTimer <= 0 && dist < 440) {
+          e.atkTimer = e.atkCd;
+          const ang = Math.atan2(p.y - e.y, p.x - e.x);
+          r.enemyProjectiles.push({ x: e.x, y: e.y, vx: Math.cos(ang) * 240, vy: Math.sin(ang) * 240, radius: 5, life: 2.6, color: '#1a202c' });
+        }
+      } else if (e.kind === 'tideng') {
+        e.x += nx * e.speed * moveMult * dt;
+        e.y += ny * e.speed * moveMult * dt;
+        e.atkTimer -= dt;
+        if (e.atkTimer <= 0 && dist < 240) {
+          e.atkTimer = e.atkCd;
+          r.zones.push({ kind: 'enemy_meteor', x: e.x, y: e.y, radius: 68, life: 1.35, maxLife: 1.35 });
+        }
+      } else if (e.kind === 'zhihu') {
+        if (dist > 230) { e.x += nx * e.speed * moveMult * dt; e.y += ny * e.speed * moveMult * dt; }
+        e.atkTimer -= dt;
+        if (e.atkTimer <= 0 && dist < 420) {
+          e.atkTimer = e.atkCd;
+          r.zones.push({ kind: 'enemy_meteor', x: p.x + p.facingX * 35, y: p.y + p.facingY * 35, radius: 50, life: 1.3, maxLife: 1.3 });
+        }
+      } else if (e.kind === 'daidao') {
+        if (e.dashState && e.dashState.phase === 'CHARGE') {
+          e.dashState.timer -= dt;
+          if (e.dashState.timer <= 0) { e.dashState.phase = 'DASH'; e.dashState.timer = 0.35; }
+        } else if (e.dashState && e.dashState.phase === 'DASH') {
+          e.x += e.dashState.dx * 360 * dt;
+          e.y += e.dashState.dy * 360 * dt;
+          e.dashState.timer -= dt;
+          if (e.dashState.timer <= 0) { e.dashState = null; e.atkTimer = e.atkCd; }
+        } else {
+          e.x += nx * e.speed * moveMult * dt;
+          e.y += ny * e.speed * moveMult * dt;
+          e.atkTimer -= dt;
+          if (e.atkTimer <= 0 && dist < 270) e.dashState = { phase: 'CHARGE', timer: 0.75, dx: nx, dy: ny };
+        }
+      } else if (e.kind === 'saodu') {
+        e.x += nx * e.speed * moveMult * dt;
+        e.y += ny * e.speed * moveMult * dt;
+        e.atkTimer -= dt;
+        if (e.atkTimer <= 0) {
+          e.atkTimer = e.atkCd;
+          r.zones.push({ kind: 'enemy_poison', x: e.x, y: e.y, radius: 32, life: 3.2 });
+        }
+      } else if (e.kind === 'qiaoluo') {
+        e.x += nx * e.speed * moveMult * dt;
+        e.y += ny * e.speed * moveMult * dt;
+        e.atkTimer -= dt;
+        if (e.atkTimer <= 0 && dist < 340) {
+          e.atkTimer = e.atkCd;
+          spawnBeam(r, { type: 'nova', x: e.x, y: e.y, radius: 120, color: '#c59b27', life: 0.35 });
+          r.enemies.forEach(ally => {
+            if (!ally.isBoss && Math.hypot(ally.x - e.x, ally.y - e.y) < 130) ally.hasteBuffTimer = 2.5;
+          });
+          if (dist < 120) hurtPlayer(r, e.x, e.y);
+        }
+      } else {
+        e.x += nx * e.speed * moveMult * dt;
+        e.y += ny * e.speed * moveMult * dt;
+      }
+
+      if (Math.hypot(p.x - e.x, p.y - e.y) < p.radius + e.radius - 3) {
+        hurtPlayer(r, e.x, e.y);
+      }
+    }
+  }
+
+  function performBossAttack(r, boss, nx, ny) {
+    const p = r.player;
+    const baseAng = Math.atan2(ny, nx);
+    const rageMult = boss.enraged ? 1.3 : 1.0;
+
+    if (boss.style === 'decree') {
+      const rad = 78 * rageMult;
+      r.zones.push({ kind: 'enemy_meteor', x: p.x, y: p.y, radius: rad, life: 1.2, maxLife: 1.2 });
+      for (let k = -2; k <= 2; k++) {
+        const ang = baseAng + k * 0.22;
+        r.enemyProjectiles.push({ x: boss.x, y: boss.y, vx: Math.cos(ang) * 235, vy: Math.sin(ang) * 235, radius: 6, life: 3.0, color: '#702459' });
+      }
+    } else if (boss.style === 'dash_dagger') {
+      boss.vx += nx * 400;
+      boss.vy += ny * 400;
+      const count = boss.enraged ? 12 : 8;
+      for (let k = 0; k < count; k++) {
+        const ang = (Math.PI * 2 / count) * k + baseAng;
+        r.enemyProjectiles.push({ x: boss.x, y: boss.y, vx: Math.cos(ang) * 255, vy: Math.sin(ang) * 255, radius: 5, life: 2.8, color: '#1a202c' });
+      }
+    } else if (boss.style === 'heavy_ink') {
+      const rad = 75 * rageMult;
+      r.zones.push({ kind: 'enemy_meteor', x: p.x + 35, y: p.y, radius: rad, life: 1.3, maxLife: 1.3 });
+      r.zones.push({ kind: 'enemy_meteor', x: p.x - 35, y: p.y, radius: rad, life: 1.3, maxLife: 1.3 });
+      const adds = boss.enraged ? 4 : 3;
+      for (let s = 0; s < adds; s++) spawnEnemyForWave(r);
+    } else {
+      boss.vx += nx * 360;
+      boss.vy += ny * 360;
+      r.zones.push({ kind: 'enemy_meteor', x: p.x, y: p.y, radius: 78 * rageMult, life: 1.25, maxLife: 1.25 });
+      for (let k = 0; k < 10; k++) {
+        const ang = (Math.PI * 2 / 10) * k + r.time;
+        r.enemyProjectiles.push({ x: boss.x, y: boss.y, vx: Math.cos(ang) * 255, vy: Math.sin(ang) * 255, radius: 6, life: 3.0, color: '#553c9a' });
+      }
+    }
+  }
+
+  function updateEnemyProjectiles(r, dt) {
+    const p = r.player;
+    for (let i = r.enemyProjectiles.length - 1; i >= 0; i--) {
+      const ep = r.enemyProjectiles[i];
+      ep.life -= dt;
+      if (ep.life <= 0) { r.enemyProjectiles.splice(i, 1); continue; }
+      ep.x += ep.vx * dt;
+      ep.y += ep.vy * dt;
+      if (Math.hypot(p.x - ep.x, p.y - ep.y) < p.radius + ep.radius - 2) {
+        r.enemyProjectiles.splice(i, 1);
+        hurtPlayer(r, ep.x, ep.y);
+      }
+    }
+  }
+
+  function hurtPlayer(r, srcX, srcY) {
+    const p = r.player;
+    if (p.invulnTimer > 0) return;
+
+    if (p.hasShieldSkill && p.shieldReady) {
+      p.shieldReady = false;
+      p.shieldTimer = 0;
+      p.invulnTimer = 1.5;
+      const shSlot = r.slots.find(s => s.cardId === 'yi_suo');
+      const shockRad = shSlot && shSlot.level >= 2 ? 150 : 125;
+      spawnBeam(r, { type: 'nova', x: p.x, y: p.y, radius: shockRad, color: '#319795', life: 0.35 });
+      spawnParticles(r, p.x, p.y, '#319795', 12, 145, 3.8, 0.36, 'spark');
+      damageEnemiesInCircle(r, p.x, p.y, shockRad, 45 * getAtkMult(r), 260, ['風雨', '孤舟'], 'yi_suo');
+      addFloatText(p.x, p.y - 28, '無敵盾抵擋', '#319795');
+      triggerScreenShake(r, 0.2, 4);
+      return;
+    }
+
+    p.lives -= 1;
+    r.damageTakenCount += 1;
+    if (r.poet.id === 'yuefei') p.yueBuffTimer = 4.0;
+    p.invulnTimer = 2.0;
+    triggerScreenShake(r, 0.3, 7);
+
+    spawnBeam(r, { type: 'nova', x: p.x, y: p.y, radius: 150, color: '#b33a2b', life: 0.35 });
+    spawnParticles(r, p.x, p.y, '#b33a2b', 12, 155, 4.0, 0.36, 'spark');
+    r.enemies.forEach(e => {
+      if (!e.isBoss && Math.hypot(e.x - p.x, e.y - p.y) < 150) {
+        const ang = Math.atan2(e.y - p.y, e.x - p.x);
+        e.vx += Math.cos(ang) * 280;
+        e.vy += Math.sin(ang) * 280;
+      }
+    });
+
+    if (p.lives <= 0) {
+      triggerGameOver();
+    } else {
+      addFloatText(p.x, p.y - 30, `受創 -1命`, '#b33a2b');
+    }
+  }
+
+  function updatePickups(r, dt) {
+    const p = r.player;
+    for (let i = r.pickups.length - 1; i >= 0; i--) {
+      const item = r.pickups[i];
+      const d = Math.hypot(p.x - item.x, p.y - item.y);
+      if (item.magnetized || d <= p.pickupRange) {
+        const ang = Math.atan2(p.y - item.y, p.x - item.x);
+        const spd = item.magnetized ? 540 : 340;
+        item.x += Math.cos(ang) * spd * dt;
+        item.y += Math.sin(ang) * spd * dt;
+      }
+      if (d <= p.radius + item.radius + 4) {
+        r.pickups.splice(i, 1);
+        applyPickup(r, item);
+      }
+    }
+  }
+
+  function applyPickup(r, item) {
+    const p = r.player;
+    if (item.kind === 'xp') {
+      r.xp += item.value;
+      checkLevelUpTrigger(r);
+    } else if (item.kind === 'soup') {
+      restorePlayerLife(r, '參湯');
+    } else if (item.kind === 'magnet') {
+      r.pickups.forEach(pk => { pk.magnetized = true; });
+      addFloatText(p.x, p.y - 26, '百墨歸心', '#2b6cb0');
+      spawnParticles(r, p.x, p.y, '#2b6cb0', 8, 120, 3.2, 0.3, 'spark');
+    } else if (item.kind === 'mirror') {
+      r.enemyProjectiles = [];
+      spawnBeam(r, { type: 'nova', x: p.x, y: p.y, radius: 240, color: '#c59b27', life: 0.42 });
+      damageEnemiesInCircle(r, p.x, p.y, 240, 35 * getAtkMult(r), 280, [], null);
+      addFloatText(p.x, p.y - 26, '邪祟退散', '#c59b27');
+    } else if (item.kind === 'ink_ingot') {
+      p.hasteTimer = 6.0;
+      addFloatText(p.x, p.y - 26, '文思昂揚', '#553c9a');
+      spawnParticles(r, p.x, p.y, '#553c9a', 8, 110, 3.4, 0.3, 'spark');
+    }
+  }
+
+  function spawnBeam(r, obj) { r.beams.push({ ...obj, maxLife: obj.life }); }
+  function addFloatText(x, y, text, color = '#2c241d') {
+    if (!run) return;
+    run.floatTexts.push({ x, y, text, color, life: 0.85 });
+  }
+  function triggerScreenShake(r, duration, intensity) {
+    r.shakeTimer = Math.max(r.shakeTimer, duration);
+    r.shakeIntensity = Math.max(r.shakeIntensity, intensity);
+  }
+  function updateEffects(r, dt) {
+    for (let i = r.beams.length - 1; i >= 0; i--) {
+      r.beams[i].life -= dt;
+      if (r.beams[i].life <= 0) r.beams.splice(i, 1);
+    }
+    for (let i = r.particles.length - 1; i >= 0; i--) {
+      const pt = r.particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.rot += pt.vrot * dt;
+      pt.vx *= Math.pow(0.08, dt);
+      pt.vy *= Math.pow(0.08, dt);
+      pt.life -= dt;
+      if (pt.life <= 0) r.particles.splice(i, 1);
+    }
+    for (let i = r.floatTexts.length - 1; i >= 0; i--) {
+      r.floatTexts[i].y -= 28 * dt;
+      r.floatTexts[i].life -= dt;
+      if (r.floatTexts[i].life <= 0) r.floatTexts.splice(i, 1);
+    }
+  }
+
+  /* ============================================================================
+   * 八、 畫布渲染（六大詞人全套高辨識度水墨立繪＋書法筆觸技能特效）
+   * ============================================================================ */
+
+  function resizeCanvas() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function drawPoetCharacter(ctx, r, customPoet = null, customX = null, customY = null, scale = 1.0) {
+    const p = r ? r.player : { x: 0, y: 0, radius: 17, facingX: 1, facingY: 0, walkPhase: 0, sushiBuffTimer: 0, yanBuffTimer: 0, yueBuffTimer: 0, hasteTimer: 0, xinCombo: 0 };
+    const poet = customPoet || r.poet;
+    const px = customX !== null ? customX : p.x;
+    const py = customY !== null ? customY : p.y;
+    const rad = 17;
+    const timeVal = r ? r.time : performance.now() * 0.001;
+    const bob = r ? Math.sin(p.walkPhase) * 1.7 : Math.sin(timeVal * 3) * 1.0;
+    const dir = (r ? p.facingX : 1) >= 0 ? 1 : -1;
+    const sway = Math.sin(timeVal * 4.5 + p.walkPhase * 0.6) * 2.5;
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.scale(scale, scale);
+
+    // 1. 專屬狀態氣場光環
+    if (r) {
+      const hasBuff = p.sushiBuffTimer > 0 || p.yanBuffTimer > 0 || p.yueBuffTimer > 0 || p.hasteTimer > 0 || (poet.id === 'xinqiji' && p.xinCombo >= 5);
+      if (hasBuff) {
+        const pulse = 1 + Math.sin(timeVal * 8) * 0.08;
+        ctx.strokeStyle = p.yueBuffTimer > 0 ? 'rgba(179, 58, 43, 0.78)' : 'rgba(197, 155, 39, 0.82)';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, (rad + 11) * pulse, timeVal * 2.0, timeVal * 2.0 + Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    // 2. 腳底墨韻投影
+    ctx.fillStyle = 'rgba(28, 25, 23, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(0, rad + 4, rad * 1.08, rad * 0.38, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const cy = bob * 0.45;
+
+    // 3. 背部武器／披風／旗幟（先畫在身軀後方，強化剪影）
+    if (poet.id === 'xinqiji') {
+      // 辛棄疾：烈紅英雄披風 + 背負雙股吳鉤長劍
+      ctx.fillStyle = '#7f1d1d';
+      ctx.beginPath();
+      ctx.moveTo(-8, cy - 4);
+      ctx.lineTo(-18 - dir * 5, cy + rad + 5 + sway * 0.6);
+      ctx.lineTo(14 - dir * 4, cy + rad + 3 - sway * 0.4);
+      ctx.lineTo(8, cy - 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // 吳鉤長劍（帶彎鉤劍尖）
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(-dir * 8, cy + 10);
+      ctx.lineTo(dir * 15, cy - rad - 9);
+      ctx.quadraticCurveTo(dir * 19, cy - rad - 13, dir * 13, cy - rad - 15);
+      ctx.stroke();
+      ctx.strokeStyle = '#ecc94b';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(dir * 8, cy - rad - 7);
+      ctx.lineTo(dir * 15, cy - rad - 1);
+      ctx.stroke();
+    } else if (poet.id === 'yuefei') {
+      // 岳飛：背插朱纓「帥」字護背旗 + 丈八瀝泉銀槍
+      ctx.strokeStyle = '#4a3525';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-dir * 6, cy + 4);
+      ctx.lineTo(-dir * 13, cy - rad - 14);
+      ctx.stroke();
+      ctx.fillStyle = '#b33a2b';
+      ctx.beginPath();
+      ctx.moveTo(-dir * 13, cy - rad - 14);
+      ctx.lineTo(-dir * 23 - sway * 0.4, cy - rad - 10);
+      ctx.lineTo(-dir * 13, cy - rad - 3);
+      ctx.closePath();
+      ctx.fill();
+
+      // 丈八瀝泉長槍
+      ctx.strokeStyle = '#5c4033';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(dir * 15, cy + 16);
+      ctx.lineTo(dir * 15, cy - rad - 12);
+      ctx.stroke();
+      // 紅纓
+      ctx.fillStyle = '#e53e3e';
+      ctx.beginPath();
+      ctx.arc(dir * 15, cy - rad - 11, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      // 銀槍頭
+      ctx.fillStyle = '#f7fafc';
+      ctx.strokeStyle = '#2d3748';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(dir * 15, cy - rad - 21);
+      ctx.lineTo(dir * 11.5, cy - rad - 11);
+      ctx.lineTo(dir * 18.5, cy - rad - 11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (poet.id === 'liqingzhao') {
+      // 李清照：雙條飄逸披帛（流仙綾帶）
+      ctx.strokeStyle = 'rgba(214, 188, 250, 0.85)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-11, cy);
+      ctx.quadraticCurveTo(-20, cy + 6 + sway, -15 - dir * 5, cy + rad + 5);
+      ctx.moveTo(11, cy);
+      ctx.quadraticCurveTo(20, cy + 6 - sway, 15 - dir * 5, cy + rad + 5);
+      ctx.stroke();
+    }
+
+    // 4. 寬袍大袖與下襬（依文人／武將區分剪影）
+    ctx.fillStyle = poet.color;
+    ctx.strokeStyle = '#1c1917';
+    ctx.lineWidth = 1.8;
+    if (poet.id === 'liqingzhao') {
+      // 李清照：修長流仙長裙擺
+      ctx.beginPath();
+      ctx.moveTo(-10, cy + 3);
+      ctx.lineTo(-16 - dir * 2, cy + rad + 4 + bob * 0.4);
+      ctx.lineTo(16 - dir * 2, cy + rad + 4 - bob * 0.4);
+      ctx.lineTo(10, cy + 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (poet.id === 'yuefei' || poet.id === 'xinqiji') {
+      // 武將：寬肩護甲輪廓
+      ctx.fillStyle = '#2d3748';
+      ctx.beginPath();
+      ctx.ellipse(-13, cy + 1, 5.5, 4, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(13, cy + 1, 5.5, 4, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = poet.color;
+      ctx.beginPath();
+      ctx.moveTo(-12, cy + 4);
+      ctx.lineTo(-15, cy + rad + 2);
+      ctx.lineTo(15, cy + rad + 2);
+      ctx.lineTo(12, cy + 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // 蘇軾／柳永／晏殊：文人廣袖長衫
+      ctx.beginPath();
+      ctx.moveTo(-11, cy + 2);
+      ctx.lineTo(-17 - dir * 2, cy + rad + 2 + bob * 0.4);
+      ctx.lineTo(17 - dir * 2, cy + rad + 2 - bob * 0.4);
+      ctx.lineTo(11, cy + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 5. 詞人主身軀圓核
+    ctx.fillStyle = poet.color;
+    ctx.beginPath();
+    ctx.arc(0, cy, rad, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#1c1917';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // 交領滾邊環（每位詞人專屬滾邊色）
+    ctx.strokeStyle = poet.robeTrim || 'rgba(255, 250, 240, 0.55)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, cy, rad - 3.2, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 6. 六大詞人專屬頭冠／髮飾與隨身器物（正面最醒目特徵！）
+    if (poet.id === 'sushi') {
+      // 【蘇軾】高頂雙層折角「東坡巾」＋兩側垂帶＋腰間赤紅酒葫蘆
+      // 帽檐
+      ctx.fillStyle = '#1c1917';
+      ctx.fillRect(-13, cy - rad - 1, 26, 3.5);
+      // 雙層方形高帽身
+      ctx.fillStyle = '#292524';
+      ctx.fillRect(-10, cy - rad - 10, 20, 9.5);
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(-10, cy - rad - 10, 20, 9.5);
+      // 東坡巾中間標誌性折痕與金線
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-10, cy - rad - 5);
+      ctx.lineTo(10, cy - rad - 5);
+      ctx.moveTo(0, cy - rad - 10);
+      ctx.lineTo(0, cy - rad - 1);
+      ctx.stroke();
+      // 兩側飄動巾帶
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-11, cy - rad + 1);
+      ctx.quadraticCurveTo(-15, cy - rad + 7, -14 - dir * 3, cy - rad + 12 + sway * 0.5);
+      ctx.moveTo(11, cy - rad + 1);
+      ctx.quadraticCurveTo(15, cy - rad + 7, 14 - dir * 3, cy - rad + 12 - sway * 0.5);
+      ctx.stroke();
+
+      // 腰懸赤紅酒葫蘆
+      const gx = -dir * 13;
+      const gy = cy + 6;
+      ctx.fillStyle = '#c53030';
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(gx, gy + 3, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(gx, gy - 1.5, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (poet.id === 'liqingzhao') {
+      // 【李清照】凌雲高髻＋斜插金釵步搖（垂珍珠流蘇）＋手持狼毫毛筆
+      ctx.fillStyle = '#1c1917';
+      ctx.beginPath();
+      ctx.arc(0, cy - rad - 2, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      // 兩側鬢髮
+      ctx.beginPath();
+      ctx.arc(-8, cy - rad + 2, 4.5, 0, Math.PI * 2);
+      ctx.arc(8, cy - rad + 2, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 斜插金釵步搖
+      ctx.strokeStyle = '#ecc94b';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-13, cy - rad - 1);
+      ctx.lineTo(14, cy - rad - 7);
+      ctx.stroke();
+      // 釵頭明珠與垂墜流蘇
+      ctx.fillStyle = '#fefcbf';
+      ctx.beginPath();
+      ctx.arc(14, cy - rad - 7, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ecc94b';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(14, cy - rad - 5);
+      ctx.lineTo(14 + sway * 0.4, cy - rad + 3);
+      ctx.stroke();
+
+      // 手執狼毫毛筆
+      ctx.strokeStyle = '#744210';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(dir * 12, cy + 8);
+      ctx.lineTo(dir * 17, cy - 6);
+      ctx.stroke();
+      ctx.fillStyle = '#1c1917';
+      ctx.beginPath();
+      ctx.moveTo(dir * 17, cy - 6);
+      ctx.lineTo(dir * 19, cy - 11);
+      ctx.lineTo(dir * 15, cy - 10);
+      ctx.closePath();
+      ctx.fill();
+    } else if (poet.id === 'xinqiji') {
+      // 【辛棄疾】烈紅英雄額帶束髮＋飄飛紅纓
+      ctx.fillStyle = '#1c1917';
+      ctx.beginPath();
+      ctx.arc(0, cy - rad - 2, 6, 0, Math.PI * 2);
+      ctx.fill();
+      // 烈紅抹額
+      ctx.fillStyle = '#e53e3e';
+      ctx.fillRect(-rad + 1, cy - rad + 2, (rad - 1) * 2, 4);
+      // 額前金扣
+      ctx.fillStyle = '#ecc94b';
+      ctx.fillRect(-3, cy - rad + 1.5, 6, 5);
+      // 腦後飄飛紅帶
+      ctx.strokeStyle = '#e53e3e';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-dir * 14, cy - rad + 4);
+      ctx.quadraticCurveTo(-dir * 22, cy - rad + 1 + sway, -dir * 26, cy - rad + 8 - sway);
+      ctx.stroke();
+    } else if (poet.id === 'liuyong') {
+      // 【柳永】瀟灑折角儒巾＋手持開合灑金白摺扇
+      ctx.fillStyle = '#1c1917';
+      ctx.beginPath();
+      ctx.moveTo(-11, cy - rad + 1);
+      ctx.lineTo(-9, cy - rad - 7);
+      ctx.lineTo(9, cy - rad - 7);
+      ctx.lineTo(11, cy - rad + 1);
+      ctx.closePath();
+      ctx.fill();
+      // 巾前白玉扣
+      ctx.fillStyle = '#f7fafc';
+      ctx.beginPath();
+      ctx.arc(0, cy - rad - 3, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 手持展開的灑金摺扇
+      ctx.save();
+      ctx.translate(dir * 13, cy + 3);
+      ctx.rotate(dir * 0.25 + sway * 0.03);
+      ctx.fillStyle = '#fefcbf';
+      ctx.strokeStyle = '#975a16';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, 12, -Math.PI * 0.75, -Math.PI * 0.15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (poet.id === 'yanshu') {
+      // 【晏殊】太平宰相雙翅烏紗冠＋腰佩翡翠玉環
+      // 冠身
+      ctx.fillStyle = '#1c1917';
+      ctx.fillRect(-10, cy - rad - 7, 20, 8);
+      // 兩側水平長翅（展腳幞頭）
+      ctx.fillRect(-22, cy - rad - 3, 44, 3);
+      // 冠前金飾
+      ctx.fillStyle = '#ecc94b';
+      ctx.fillRect(-2.5, cy - rad - 6, 5, 6);
+
+      // 腰佩翠玉環
+      ctx.strokeStyle = '#48bb78';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(-dir * 12, cy + 5, 4, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (poet.id === 'yuefei') {
+      // 【岳飛】銀亮鳳翅兜鍪戰盔＋頂端高聳朱纓
+      ctx.fillStyle = '#cbd5e0';
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, cy - rad + 2, 12, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // 兩側鳳翅護耳
+      ctx.fillStyle = '#a0aec0';
+      ctx.fillRect(-14, cy - rad + 1, 3.5, 7);
+      ctx.fillRect(10.5, cy - rad + 1, 3.5, 7);
+      // 盔頂紅纓
+      ctx.fillStyle = '#e53e3e';
+      ctx.beginPath();
+      ctx.moveTo(0, cy - rad - 10);
+      ctx.lineTo(-4, cy - rad - 16);
+      ctx.lineTo(4, cy - rad - 16);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 7. 胸口詞人姓氏印記（帶深色描邊，任何背景都清晰可辨）
+    ctx.font = '900 13.5px "Noto Serif TC", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(20, 16, 14, 0.85)';
+    ctx.strokeText(poet.name[0], 0, cy + 1);
+    ctx.fillStyle = '#fffaf0';
+    ctx.fillText(poet.name[0], 0, cy + 1);
+
+    ctx.restore();
+  }
+
+  function renderGame() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+
+    ctx.fillStyle = '#f3ead8';
+    ctx.fillRect(0, 0, w, h);
+
+    if (!run) return;
+
+    ctx.save();
+    let shakeX = 0, shakeY = 0;
+    if (run.shakeTimer > 0) {
+      shakeX = (Math.random() - 0.5) * run.shakeIntensity * 2;
+      shakeY = (Math.random() - 0.5) * run.shakeIntensity * 2;
+    }
+
+    const camX = w / 2 - run.player.x + shakeX;
+    const camY = h / 2 - run.player.y + shakeY;
+    ctx.translate(camX, camY);
+
+    // 宣紙淡墨方格
+    const gridSize = 120;
+    const startX = Math.floor((run.player.x - w / 2) / gridSize) * gridSize;
+    const endX = run.player.x + w / 2 + gridSize;
+    const startY = Math.floor((run.player.y - h / 2) / gridSize) * gridSize;
+    const endY = run.player.y + h / 2 + gridSize;
+
+    ctx.strokeStyle = 'rgba(44, 62, 80, 0.09)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let gx = startX; gx <= endX; gx += gridSize) { ctx.moveTo(gx, startY); ctx.lineTo(gx, endY); }
+    for (let gy = startY; gy <= endY; gy += gridSize) { ctx.moveTo(startX, gy); ctx.lineTo(endX, gy); }
+    ctx.stroke();
+
+    // 地面淡墨痕
+    run.inkSplatters.forEach(sp => {
+      ctx.fillStyle = `rgba(38, 32, 28, ${sp.alpha})`;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // 領域與陣法繪製（升級月華八卦陣、幽紫霜愁陣、醉墨酒霧）
+    run.zones.forEach(z => {
+      if (z.kind === 'enemy_meteor') {
+        const prog = 1 - (z.life / z.maxLife);
+        ctx.fillStyle = 'rgba(179, 58, 43, 0.14)';
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(179, 58, 43, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius * prog, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (z.kind === 'enemy_poison') {
+        ctx.fillStyle = 'rgba(39, 103, 73, 0.28)';
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (z.kind === 'moon_domain') {
+        // 千里共嬋娟：雙層旋轉月華法陣＋四向月牙印
+        ctx.save();
+        ctx.fillStyle = 'rgba(214, 158, 46, 0.12)';
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(197, 155, 39, 0.78)';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([12, 6]);
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius, run.time * 0.9, run.time * 0.9 + Math.PI * 2);
+        ctx.stroke();
+
+        ctx.lineWidth = 1.3;
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius * 0.68, -run.time * 1.2, -run.time * 1.2 + Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else if (z.kind === 'zone') {
+        // 冷冷清清：幽紫霜愁陣＋六芒星內紋
+        ctx.save();
+        ctx.fillStyle = 'rgba(85, 60, 154, 0.18)';
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(107, 70, 193, 0.72)';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius * 0.92, -run.time, -run.time + Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 內層旋轉三角陣紋
+        ctx.strokeStyle = 'rgba(128, 90, 213, 0.42)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let k = 0; k < 3; k++) {
+          const a = run.time * 0.7 + (Math.PI * 2 / 3) * k;
+          const vx = z.x + Math.cos(a) * z.radius * 0.65;
+          const vy = z.y + Math.sin(a) * z.radius * 0.65;
+          if (k === 0) ctx.moveTo(vx, vy);
+          else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.fillStyle = z.color || 'rgba(44, 122, 123, 0.2)';
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // 拾取物
+    run.pickups.forEach(pk => {
+      if (pk.kind === 'xp') {
+        ctx.fillStyle = '#1f2937';
+        ctx.beginPath();
+        ctx.arc(pk.x, pk.y, pk.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#c59b27';
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+      } else {
+        const icons = { soup: '🍵', magnet: '🧲', mirror: '🪞', ink_ingot: '🖋️' };
+        ctx.fillStyle = 'rgba(255, 250, 240, 0.94)';
+        ctx.beginPath();
+        ctx.arc(pk.x, pk.y, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#c59b27';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.font = '14px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(icons[pk.kind] || '✨', pk.x, pk.y);
+      }
+    });
+
+    const p = run.player;
+    const areaMult = getAreaMult(run);
+
+    // 楊柳岸曉風殘月：金色彎月旋轉刃＋星輝尾跡
+    const orbitSlot = run.slots.find(s => s.cardId === 'yang_liu');
+    if (orbitSlot) {
+      const orbCount = orbitSlot.level;
+      const orbRad = 68 * areaMult;
+      // 淡淡的軌道圓環
+      ctx.save();
+      ctx.strokeStyle = 'rgba(197, 155, 39, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, orbRad, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      for (let k = 0; k < orbCount; k++) {
+        const ang = p.orbitAngle + (Math.PI * 2 / orbCount) * k;
+        const ox = p.x + Math.cos(ang) * orbRad;
+        const oy = p.y + Math.sin(ang) * orbRad;
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.rotate(ang + Math.PI / 2);
+        ctx.fillStyle = '#ecc94b';
+        ctx.strokeStyle = '#744210';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, -Math.PI * 0.65, Math.PI * 0.65, false);
+        ctx.arc(-4.5, 0, 9.5, Math.PI * 0.55, -Math.PI * 0.55, true);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 雙意象「誰共我，醉明月」水墨分身
+    if (run.activeDuals.some(d => d.id === 'moon_wine')) {
+      for (const side of [-1, 1]) {
+        const sx = p.x + side * 34;
+        const sy = p.y - 10 + Math.sin(run.time * 4 + side) * 4;
+        ctx.save();
+        ctx.fillStyle = 'rgba(28, 25, 23, 0.62)';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 10.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#c59b27';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#fefcbf';
+        ctx.font = 'bold 9.5px "Noto Serif TC", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('影', sx, sy);
+        ctx.restore();
+      }
+    }
+
+    // 詞人主角造型
+    const blink = p.invulnTimer > 0 && Math.floor(p.invulnTimer * 14) % 2 === 0;
+    if (!blink) {
+      drawPoetCharacter(ctx, run);
+    }
+
+    // 一蓑煙雨任平生：青玉無敵護盾環
+    if (p.hasShieldSkill && p.shieldReady) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(49, 151, 149, 0.88)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius + 8, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(129, 230, 217, 0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius + 11.5, run.time * 1.5, run.time * 1.5 + Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 敵人繪製
+    run.enemies.forEach(e => {
+      const r = e.radius;
+      const facingRight = (run.player.x - e.x) >= 0;
+      const dir = facingRight ? 1 : -1;
+
+      if (e.dashState && e.dashState.phase === 'CHARGE') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(179, 58, 43, 0.78)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y);
+        ctx.lineTo(e.x + e.dashState.dx * 135, e.y + e.dashState.dy * 135);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.save();
+
+      ctx.fillStyle = 'rgba(28, 25, 23, 0.16)';
+      ctx.beginPath();
+      ctx.ellipse(e.x, e.y + r * 0.88, r * 0.85, r * 0.34, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (e.isBoss) {
+        ctx.strokeStyle = e.enraged ? '#ff2a2a' : '#c59b27';
+        ctx.lineWidth = e.enraged ? 4 : 3;
+      } else if (e.freezeTimer > 0) {
+        ctx.strokeStyle = '#63b3ed';
+        ctx.lineWidth = 2.6;
+      } else if (e.vulnTimer > 0) {
+        ctx.strokeStyle = '#d69e2e';
+        ctx.lineWidth = 2.0;
+      } else {
+        ctx.strokeStyle = '#1c1917';
+        ctx.lineWidth = 1.4;
+      }
+      ctx.stroke();
+
+      if (!e.hitFlash) {
+        ctx.strokeStyle = 'rgba(255, 250, 240, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, r * 0.72, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (e.isBoss) {
+        ctx.fillStyle = '#1c1917';
+        ctx.fillRect(e.x - r * 0.62, e.y - r - 5, r * 1.24, 6);
+        ctx.fillStyle = e.enraged ? '#ff2a2a' : '#c59b27';
+        ctx.fillRect(e.x - r * 0.28, e.y - r - 11, r * 0.56, 6);
+
+        ctx.fillStyle = '#fffaf0';
+        ctx.font = 'bold 15px "Noto Serif TC", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('閹', e.x, e.y + 1);
+      } else {
+        ctx.fillStyle = '#1c1917';
+        ctx.fillRect(e.x - r * 0.52, e.y - r - 2.5, r * 1.04, 3.5);
+        ctx.fillRect(e.x - r * 0.85, e.y - r - 1.5, r * 0.30, 2);
+        ctx.fillRect(e.x + r * 0.55, e.y - r - 1.5, r * 0.30, 2);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `bold ${Math.max(9, Math.round(r * 0.82))}px "Noto Serif TC", serif`;
+        ctx.fillStyle = e.hitFlash > 0 ? '#1c1917' : 'rgba(255, 250, 240, 0.9)';
+
+        const glyphMap = {
+          xiaohuangmen: '黃',
+          penghe: '盒',
+          zhangyin: '印',
+          dongchang: '廠',
+          tideng: '燈',
+          zhihu: '壺',
+          daidao: '刀',
+          saodu: '毒',
+          qiaoluo: '鑼'
+        };
+        ctx.fillText(glyphMap[e.kind] || '宦', e.x, e.y + 0.5);
+
+        if (e.kind === 'tideng') {
+          const lx = e.x + dir * (r + 3);
+          const ly = e.y + 1;
+          ctx.fillStyle = 'rgba(246, 224, 94, 0.32)';
+          ctx.beginPath();
+          ctx.arc(lx, ly, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ecc94b';
+          ctx.beginPath();
+          ctx.arc(lx, ly, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (e.kind === 'daidao') {
+          ctx.strokeStyle = '#cbd5e0';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(e.x + dir * (r * 0.6), e.y + r * 0.3);
+          ctx.lineTo(e.x + dir * (r + 7), e.y - r * 0.55);
+          ctx.stroke();
+        } else if (e.kind === 'zhangyin') {
+          ctx.strokeStyle = 'rgba(197, 155, 39, 0.85)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, r + 2.5, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (e.kind === 'qiaoluo') {
+          ctx.fillStyle = '#d69e2e';
+          ctx.beginPath();
+          ctx.arc(e.x + dir * (r + 2), e.y + 2, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#744210';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        if (e.dotTimer > 0) {
+          ctx.strokeStyle = 'rgba(128, 90, 213, 0.75)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, r + 3.5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        if (e.chillStacks > 0 && e.freezeTimer <= 0) {
+          for (let cs = 0; cs < e.chillStacks; cs++) {
+            ctx.fillStyle = '#63b3ed';
+            ctx.beginPath();
+            ctx.arc(e.x - 4 + cs * 4, e.y - r - 6, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        if (e.hp < e.maxHp) {
+          const barW = Math.max(18, r * 1.85);
+          const barH = e.kind === 'zhangyin' ? 3.5 : 2.5;
+          const bx = e.x - barW / 2;
+          const by = e.y + r + 4;
+          const hpRatio = Math.max(0, e.hp / e.maxHp);
+
+          ctx.fillStyle = 'rgba(28, 25, 23, 0.72)';
+          ctx.fillRect(bx - 0.5, by - 0.5, barW + 1, barH + 1);
+          ctx.fillStyle = e.kind === 'zhangyin' ? '#c59b27' : '#b33a2b';
+          ctx.fillRect(bx, by, barW * hpRatio, barH);
+        }
+      }
+
+      ctx.restore();
+    });
+
+    // 投射物與浪潮視覺化（帶書法流光拖尾與多層意象筆觸）
+    run.projectiles.forEach(proj => {
+      const ang = Math.atan2(proj.vy, proj.vx);
+
+      // 繪製拖尾殘影
+      if (proj.trail && proj.trail.length > 1) {
+        ctx.save();
+        for (let t = 0; t < proj.trail.length - 1; t++) {
+          const ratio = (t + 1) / proj.trail.length;
+          ctx.strokeStyle = proj.color || '#2c7a7b';
+          ctx.globalAlpha = ratio * 0.36;
+          ctx.lineWidth = Math.max(1.5, proj.radius * (proj.isWave ? 0.55 : 0.85) * ratio);
+          ctx.beginPath();
+          ctx.moveTo(proj.trail[t].x, proj.trail[t].y);
+          ctx.lineTo(proj.trail[t + 1].x, proj.trail[t + 1].y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.translate(proj.x, proj.y);
+
+      if (proj.fx === 'crescent') {
+        // 缺月掛疏桐：雙層金色月牙波
+        ctx.rotate(ang);
+        ctx.fillStyle = proj.color || '#c59b27';
+        ctx.beginPath();
+        ctx.arc(0, 0, proj.radius * 1.55, -Math.PI * 0.60, Math.PI * 0.60, false);
+        ctx.arc(-4.5, 0, proj.radius * 1.15, Math.PI * 0.48, -Math.PI * 0.48, true);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#fffaf0';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      } else if (proj.fx === 'ice_shard' || proj.fx === 'water_lance' || proj.fx === 'rain_needle' || proj.fx === 'iron_lance') {
+        // 寒枝冰針 / 千里煙波 / 細雨墨彈：銳利菱形水墨飛針＋白芯高光
+        ctx.rotate(ang);
+        ctx.fillStyle = proj.color || '#3182ce';
+        ctx.beginPath();
+        ctx.moveTo(proj.radius * 2.1, 0);
+        ctx.lineTo(0, proj.radius * 0.72);
+        ctx.lineTo(-proj.radius * 1.6, 0);
+        ctx.lineTo(0, -proj.radius * 0.72);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fffaf0';
+        ctx.beginPath();
+        ctx.moveTo(proj.radius * 1.3, 0);
+        ctx.lineTo(0, proj.radius * 0.28);
+        ctx.lineTo(-proj.radius * 0.9, 0);
+        ctx.lineTo(0, -proj.radius * 0.28);
+        ctx.closePath();
+        ctx.fill();
+      } else if (proj.fx === 'wine_drop') {
+        // 一曲新詞酒一杯：琥珀酒滴
+        ctx.rotate(ang);
+        ctx.fillStyle = proj.color || '#dd6b20';
+        ctx.beginPath();
+        ctx.moveTo(proj.radius * 1.9, 0);
+        ctx.quadraticCurveTo(0, proj.radius * 1.25, -proj.radius * 1.1, 0);
+        ctx.quadraticCurveTo(0, -proj.radius * 1.25, proj.radius * 1.9, 0);
+        ctx.fill();
+        ctx.fillStyle = '#fffaf0';
+        ctx.beginPath();
+        ctx.arc(proj.radius * 0.2, -proj.radius * 0.25, proj.radius * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (proj.fx === 'petal') {
+        // 無可奈何花落去：落紅雙瓣花影
+        ctx.rotate(ang + run.time * 6);
+        ctx.fillStyle = proj.color || '#b83280';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, proj.radius * 1.5, proj.radius * 0.78, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fed7e2';
+        ctx.beginPath();
+        ctx.ellipse(2, 0, proj.radius * 0.65, proj.radius * 0.35, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (proj.fx === 'swallow') {
+        // 似曾相識燕歸來：雙翼剪尾燕形迴旋刃
+        ctx.rotate(run.time * 15);
+        ctx.fillStyle = proj.color || '#319795';
+        ctx.strokeStyle = '#fffaf0';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(proj.radius * 1.6, 0);
+        ctx.lineTo(-proj.radius * 1.2, proj.radius * 1.3);
+        ctx.lineTo(-proj.radius * 0.45, 0);
+        ctx.lineTo(-proj.radius * 1.2, -proj.radius * 1.3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (proj.fx === 'tiger_wave') {
+        // 氣吞萬里如虎：赤金猛虎三道虎爪衝擊波
+        ctx.rotate(ang);
+        ctx.strokeStyle = '#9b2c2c';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(0, 0, proj.radius * 0.95, -Math.PI * 0.55, Math.PI * 0.55);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ecc94b';
+        ctx.lineWidth = 2.6;
+        for (const offset of [-0.32, 0, 0.32]) {
+          ctx.beginPath();
+          ctx.moveTo(proj.radius * 0.3, Math.sin(offset) * proj.radius * 0.8);
+          ctx.lineTo(proj.radius * 1.25, Math.sin(offset) * proj.radius * 0.95);
+          ctx.stroke();
+        }
+      } else if (proj.fx === 'wave_crest' || proj.fx === 'ice_crest' || proj.fx === 'frost_wave' || proj.isWave) {
+        // 江海寄餘生 / 凍雲 / 易水：雙層水墨浪濤＋浪花捲沫
+        ctx.rotate(ang);
+        ctx.fillStyle = proj.color || '#2c7a7b';
+        ctx.globalAlpha = 0.28;
+        ctx.beginPath();
+        ctx.arc(0, 0, proj.radius, -Math.PI * 0.58, Math.PI * 0.58);
+        ctx.fill();
+
+        ctx.globalAlpha = 0.94;
+        ctx.strokeStyle = proj.color || '#2c7a7b';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, proj.radius * 0.94, -Math.PI * 0.54, Math.PI * 0.54);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#fffaf0';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(-5, 0, proj.radius * 0.72, -Math.PI * 0.44, Math.PI * 0.44);
+        ctx.stroke();
+      } else if (proj.fx === 'ripple_orb') {
+        // 對瀟瀟暮雨灑江天：同心雙環水紋波
+        ctx.fillStyle = proj.color || '#2b6cb0';
+        ctx.beginPath();
+        ctx.arc(0, 0, proj.radius * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = proj.color || '#2b6cb0';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, proj.radius * 1.35, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = proj.color || '#2c7a7b';
+        ctx.beginPath();
+        ctx.arc(0, 0, proj.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    });
+
+    // 敵方暗器
+    run.enemyProjectiles.forEach(ep => {
+      ctx.fillStyle = ep.color || '#1a202c';
+      ctx.beginPath();
+      ctx.arc(ep.x, ep.y, ep.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#b33a2b';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+
+    // 招式瞬發特效（水墨扇形刀氣、十字孤影斬、雙圈漣漪震波）
+    run.beams.forEach(b => {
+      const alpha = Math.max(0, b.life / b.maxLife);
+      ctx.save();
+
+      if (b.type === 'slash' || b.fx === 'blade_arc' || b.fx === 'breeze_arc') {
+        const ang = b.angle || 0;
+        const spread = b.fx === 'breeze_arc' ? 0.78 : 1.08;
+        ctx.globalAlpha = alpha * 0.28;
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.moveTo(b.x, b.y);
+        ctx.arc(b.x, b.y, b.radius, ang - spread, ang + spread);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.globalAlpha = alpha * 0.94;
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = 5 * alpha + 1.5;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius * 0.96, ang - spread, ang + spread);
+        ctx.stroke();
+
+        // 刀鋒銀白高光弧線
+        ctx.strokeStyle = '#fffaf0';
+        ctx.lineWidth = 1.8 * alpha;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius * 0.86, ang - spread * 0.85, ang + spread * 0.85);
+        ctx.stroke();
+      } else if (b.type === 'cross_slash' || b.fx === 'cross_slash') {
+        const ang = b.angle || 0;
+        ctx.translate(b.x, b.y);
+        ctx.rotate(ang);
+        ctx.globalAlpha = alpha * 0.95;
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = 4 * alpha + 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-b.radius * 1.1, 0);
+        ctx.lineTo(b.radius * 1.1, 0);
+        ctx.moveTo(0, -b.radius * 0.95);
+        ctx.lineTo(0, b.radius * 0.95);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#fffaf0';
+        ctx.lineWidth = 1.5 * alpha;
+        ctx.beginPath();
+        ctx.moveTo(-b.radius * 0.85, 0);
+        ctx.lineTo(b.radius * 0.85, 0);
+        ctx.moveTo(0, -b.radius * 0.7);
+        ctx.lineTo(0, b.radius * 0.7);
+        ctx.stroke();
+      } else {
+        const curR = b.radius * (1.08 - alpha * 0.24);
+        ctx.globalAlpha = alpha * 0.78;
+        ctx.strokeStyle = b.color;
+        ctx.fillStyle = b.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, curR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, curR * 0.68, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.globalAlpha = alpha * 0.14;
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    // 多形態水墨粒子渲染（圓點 / 落花花瓣 / 菱形冰晶 / 星芒飛白）
+    run.particles.forEach(pt => {
+      const alpha = Math.max(0, pt.life / pt.maxLife);
+      const sz = Math.max(0.8, pt.size * (0.4 + alpha * 0.6));
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(pt.rot || 0);
+      ctx.globalAlpha = alpha * 0.88;
+      ctx.fillStyle = pt.color;
+
+      if (pt.shape === 'petal') {
+        ctx.beginPath();
+        ctx.ellipse(0, 0, sz * 1.5, sz * 0.75, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (pt.shape === 'diamond') {
+        ctx.beginPath();
+        ctx.moveTo(0, -sz * 1.4);
+        ctx.lineTo(sz, 0);
+        ctx.lineTo(0, sz * 1.4);
+        ctx.lineTo(-sz, 0);
+        ctx.closePath();
+        ctx.fill();
+      } else if (pt.shape === 'spark') {
+        ctx.beginPath();
+        ctx.moveTo(0, -sz * 1.6);
+        ctx.lineTo(sz * 0.45, -sz * 0.45);
+        ctx.lineTo(sz * 1.6, 0);
+        ctx.lineTo(sz * 0.45, sz * 0.45);
+        ctx.lineTo(0, sz * 1.6);
+        ctx.lineTo(-sz * 0.45, sz * 0.45);
+        ctx.lineTo(-sz * 1.6, 0);
+        ctx.lineTo(-sz * 0.45, -sz * 0.45);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, sz, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    // 浮動文字（帶宣紙白描邊）
+    run.floatTexts.forEach(ft => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ft.life);
+      ctx.font = '900 12px "Noto Serif TC", serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(244, 236, 220, 0.92)';
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    });
+
+    ctx.restore();
+
+    // 左下角虛擬搖桿
+    if (gameState === 'PLAYING') {
+      const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+      const defaultBaseX = 72;
+      const defaultBaseY = h - 104;
+      const bx = touchInput.active ? touchInput.baseX : defaultBaseX;
+      const by = touchInput.active ? touchInput.baseY : defaultBaseY;
+      const kx = touchInput.active ? touchInput.knobX : defaultBaseX;
+      const ky = touchInput.active ? touchInput.knobY : defaultBaseY;
+
+      if (touchInput.active || isTouchDevice) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(bx, by, 40, 0, Math.PI * 2);
+        ctx.fillStyle = touchInput.active ? 'rgba(44, 62, 80, 0.20)' : 'rgba(44, 62, 80, 0.10)';
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = touchInput.active ? 'rgba(179, 58, 43, 0.6)' : 'rgba(44, 62, 80, 0.3)';
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(kx, ky, 16, 0, Math.PI * 2);
+        ctx.fillStyle = touchInput.active ? 'rgba(179, 58, 43, 0.75)' : 'rgba(44, 62, 80, 0.35)';
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
+  /* ============================================================================
+   * 九、 HUD 更新與選角立繪預覽
+   * ============================================================================ */
+
+  function pushCenterBanner(text, kind = 'wave') {
+    const container = document.getElementById('centerBannerContainer');
+    const div = document.createElement('div');
+    const styles = {
+      wave: 'bg-stone-900/92 text-amber-200 border-[#c59b27]',
+      synergy: 'bg-indigo-950/92 text-sky-200 border-sky-400',
+      dual: 'bg-red-950/95 text-amber-300 border-[#c59b27]',
+      poem: 'bg-stone-900 text-amber-300 border-2 border-[#c59b27]',
+      boss: 'bg-[#b33a2b]/95 text-white border-red-300'
+    };
+    div.style.marginTop = `${container.children.length * 34}px`;
+    div.className = `animate-scroll-banner fixed top-20 left-1/2 border rounded-xl px-3.5 py-1 text-xs font-black shadow-xl z-20 whitespace-nowrap max-w-[90vw] truncate ${styles[kind] || styles.wave}`;
+    div.textContent = text;
+    container.appendChild(div);
+    setTimeout(() => { if (div.parentNode) div.parentNode.removeChild(div); }, 3500);
+  }
+
+  function updateHud() {
+    if (!run) return;
+    const p = run.player;
+
+    const xpPct = Math.min(100, (run.xp / run.nextXp) * 100);
+    document.getElementById('xpBarFill').style.width = `${xpPct}%`;
+    document.getElementById('xpText').textContent = `Lv.${run.level} (${run.xp}/${run.nextXp})`;
+
+    const sealEl = document.getElementById('hudPoetSeal');
+    sealEl.textContent = run.poet.name[0];
+    sealEl.style.backgroundColor = run.poet.color;
+
+    let heartsHtml = '';
+    for (let i = 0; i < p.maxLives; i++) {
+      heartsHtml += i < p.lives ? '<span>❤️</span>' : '<span class="opacity-25">🖤</span>';
+    }
+    const heartsEl = document.getElementById('heartsContainer');
+    if (heartsEl.dataset.sig !== heartsHtml) { heartsEl.dataset.sig = heartsHtml; heartsEl.innerHTML = heartsHtml; }
+
+    const shieldBadge = document.getElementById('shieldBadge');
+    if (p.hasShieldSkill) {
+      shieldBadge.classList.remove('hidden');
+      shieldBadge.classList.add('flex');
+      document.getElementById('shieldStatusText').textContent = p.shieldReady
+        ? '就緒'
+        : `${Math.ceil(p.shieldMaxCd - p.shieldTimer)}s`;
+    } else {
+      shieldBadge.classList.add('hidden');
+      shieldBadge.classList.remove('flex');
+    }
+
+    const buffEl = document.getElementById('poetBuffBadge');
+    let buffText = '';
+    if (run.poet.id === 'xinqiji' && p.xinCombo > 0) buffText = `豪氣 ${p.xinCombo}`;
+    else if (p.yueBuffTimer > 0) buffText = `精忠 +35%`;
+    else if (p.sushiBuffTimer > 0) buffText = `曠達 +20%`;
+    else if (p.yanBuffTimer > 0) buffText = `春風 +25%`;
+    else if (p.hasteTimer > 0) buffText = `昂揚 +25%`;
+
+    if (buffText) {
+      buffEl.textContent = buffText;
+      buffEl.classList.remove('hidden');
+      buffEl.classList.add('flex');
+    } else {
+      buffEl.classList.add('hidden');
+      buffEl.classList.remove('flex');
+    }
+
+    {
+      const inInterval = run.wavePhase === 'INTERVAL';
+      const total = inInterval ? 5.0 : getWaveDuration(run.wave);
+      const left = Math.max(0, run.waveTimer);
+      const bossAlive = !inInterval && left <= 0 && run.enemies.some(e => e.isBoss && e.hp > 0);
+      const urgent = !inInterval && !bossAlive && left <= 10;
+      const titleEl = document.getElementById('waveTitleText');
+      const subEl = document.getElementById('waveSubText');
+      const barEl = document.getElementById('waveBarFill');
+      const panelEl = document.getElementById('wavePanel');
+      titleEl.textContent = inInterval ? `休整・下波 ${run.wave + 1}` : `第 ${run.wave} 波`;
+      subEl.textContent = bossAlive ? '討伐首領' : `${Math.ceil(left)}s`;
+      subEl.className = 'font-black tabular-nums ' + (bossAlive ? 'text-base sm:text-xl text-red-300 animate-pulse'
+        : 'text-2xl sm:text-3xl ' + (urgent ? 'text-red-300 animate-pulse' : (inInterval ? 'text-teal-200' : 'text-stone-50')));
+      barEl.style.width = `${bossAlive ? 100 : Math.max(0, Math.min(100, (left / total) * 100))}%`;
+      barEl.className = 'h-full ' + (bossAlive ? 'bg-red-500' : (urgent ? 'bg-red-500' : (inInterval ? 'bg-teal-400' : 'bg-[#c59b27]')));
+      panelEl.style.borderColor = (urgent || bossAlive) ? '#f87171' : (inInterval ? '#2dd4bf' : '#c59b27');
+    }
+    document.getElementById('killCountText').textContent = run.kills;
+
+    const activeCount = Object.keys(run.activeSynergies).length + run.activeDuals.length;
+    const synCountEl = document.getElementById('activeSynergyCount');
+    if (activeCount > 0) {
+      synCountEl.textContent = activeCount;
+      synCountEl.classList.remove('hidden');
+    } else {
+      synCountEl.classList.add('hidden');
+    }
+
+    const boss = run.enemies.find(e => e.isBoss && e.hp > 0);
+    const bossContainer = document.getElementById('bossBarContainer');
+    if (boss) {
+      bossContainer.classList.remove('hidden');
+      document.getElementById('bossNameText').textContent = boss.name;
+      const pct = Math.max(0, Math.round((boss.hp / boss.maxHp) * 100));
+      document.getElementById('bossHpText').textContent = `${pct}%`;
+      document.getElementById('bossHpFill').style.width = `${pct}%`;
+      document.getElementById('bossRageBadge').classList.toggle('hidden', !boss.enraged);
+    } else {
+      bossContainer.classList.add('hidden');
+    }
+
+    const slotsEl = document.getElementById('slotsContainer');
+    if (!slotsEl.dataset.bound) {
+      slotsEl.dataset.bound = '1';
+      slotsEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.slot-btn');
+        if (!btn) return;
+        e.stopPropagation();
+        toggleSlotTooltip(Number(btn.getAttribute('data-slot-idx')));
+      });
+    }
+    const slotsKey = run.slots.map(sl => sl.cardId + ':' + sl.level).join('|') + '#' + inspectedSlotIndex;
+    if (slotsEl.dataset.key !== slotsKey) {
+    slotsEl.dataset.key = slotsKey;
+    let slotsHtml = '';
+    for (let i = 0; i < 6; i++) {
+      const slot = run.slots[i];
+      if (slot) {
+        const c = WORD_CARDS.find(w => w.id === slot.cardId);
+        const dots = c.tags.map(t => `<span class="inline-block w-1.5 h-1.5 rounded-full" style="background:${IMAGERY_META[t].color}"></span>`).join('');
+        const activeRing = inspectedSlotIndex === i ? 'ring-2 ring-[#b33a2b]' : '';
+        const maxCd = Math.max(0.1, slot.maxCd || c.cd);
+        const readyPct = Math.max(0, Math.min(100, Math.round((1 - slot.timer / maxCd) * 100)));
+        slotsHtml += `
+          <button data-slot-idx="${i}" class="slot-btn ink-card rarity-${c.rarity} ${activeRing} rounded-lg pt-1.5 pb-1 px-1 text-center flex flex-col items-center justify-between relative overflow-hidden">
+            <div class="text-[11px] font-black text-stone-900 leading-none truncate w-full">${c.short}</div>
+            <div class="flex items-center gap-1 mt-1 mb-1">
+              <span class="text-[9px] font-bold px-1 rounded bg-stone-800 text-amber-200 leading-tight">${slot.level}</span>
+              <span class="flex items-center gap-0.5">${dots}</span>
+            </div>
+            <div class="w-full h-1 bg-stone-400/40 rounded-full overflow-hidden">
+              <div data-cd-bar="${i}" class="h-full bg-[#b33a2b]" style="width:${readyPct}%"></div>
+            </div>
+          </button>
+        `;
+      } else {
+        slotsHtml += `
+          <div class="bg-[#f3ead8]/45 border border-dashed border-stone-500/70 rounded-lg py-2 flex items-center justify-center text-[10px] text-stone-500">
+            空
+          </div>
+        `;
+      }
+    }
+    slotsEl.innerHTML = slotsHtml;
+    }
+    // 每幀只更新冷卻條寬度，不重建按鈕（否則點擊會被打斷）
+    slotsEl.querySelectorAll('[data-cd-bar]').forEach(bar => {
+      const sl = run.slots[Number(bar.getAttribute('data-cd-bar'))];
+      if (!sl) return;
+      const cdMax = Math.max(0.1, sl.maxCd || 0.1);
+      bar.style.width = `${Math.max(0, Math.min(100, Math.round((1 - sl.timer / cdMax) * 100)))}%`;
+    });
+  }
+
+  // 詞句卡詳情：出處、效果、目前單次傷害與冷卻（數值與實際施放公式一致）
+  function cardDetailHtml(c, slot) {
+    const lvMult = 1 + (slot.level - 1) * 0.35;
+    const dmg = c.dmg ? Math.round(c.dmg * lvMult * getAtkMult(run)) : null;
+    const cd = slot.maxCd || c.cd;
+    const stats = [];
+    if (dmg !== null && c.type !== 'shield_card') stats.push(`單次傷害 約 ${dmg}`);
+    stats.push(c.type === 'orbit' ? `觸發間隔 ${cd.toFixed(2)}s` : `冷卻 ${cd.toFixed(2)}s`);
+    return `<div class="text-stone-400 mb-0.5">${c.src}</div>`
+      + `<div>${c.desc}</div>`
+      + `<div class="mt-1 text-amber-200">${stats.join('｜')}</div>`
+      + `<div class="mt-0.5 text-stone-400">再次選到同一詞句可升級（目前 Lv.${slot.level}）</div>`;
+  }
+
+  function toggleSlotTooltip(idx) {
+    const tip = document.getElementById('slotTooltip');
+    if (inspectedSlotIndex === idx || !run || !run.slots[idx]) {
+      inspectedSlotIndex = -1;
+      tip.classList.add('hidden');
+      updateHud();
+      return;
+    }
+    inspectedSlotIndex = idx;
+    const slot = run.slots[idx];
+    const c = WORD_CARDS.find(w => w.id === slot.cardId);
+    document.getElementById('slotTooltipTitle').textContent = `「${c.name}」Lv.${slot.level}（${c.tags.join('・')}）`;
+    document.getElementById('slotTooltipDesc').innerHTML = cardDetailHtml(c, slot);
+    tip.classList.remove('hidden');
+    updateHud();
+  }
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function triggerGameOver() {
+    gameState = 'GAMEOVER';
+    document.getElementById('slotTooltip').classList.add('hidden');
+    if (!run.milestones.tier4) {
+      const topTag = Object.entries(run.imageryCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || '明月';
+      run.poemTitle = generatePoemTitle(run, topTag);
+    }
+
+    const isNewRecord = saveLeaderboardEntry({
+      poet: run.poet.name,
+      poemTitle: run.poemTitle,
+      wave: run.wave,
+      kills: run.kills,
+      time: Math.floor(run.time)
+    });
+
+    document.getElementById('newRecordBadge').classList.toggle('hidden', !isNewRecord);
+    document.getElementById('finalPoemTitle').textContent = run.poemTitle;
+    document.getElementById('endWaveText').textContent = `第 ${run.wave} 波`;
+    document.getElementById('endKillsText').textContent = run.kills;
+    document.getElementById('endTimeText').textContent = formatTime(run.time);
+    document.getElementById('endTotalDmgText').textContent = Math.round(run.totalDamage).toLocaleString();
+
+    document.getElementById('endStatsExtra').innerHTML =
+      `詞人：<strong>${run.poet.name}</strong> ｜ 受創：<strong>${run.damageTakenCount} 次</strong> ｜ 回血：<strong>${run.healsCount}/3</strong>`;
+
+    const totalD = Math.max(1, run.totalDamage);
+    const sortedDmg = Object.entries(run.damageByCard).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+    const mvpCard = sortedDmg[0] ? WORD_CARDS.find(c => c.id === sortedDmg[0][0]) : null;
+    const activeTagsText = Object.entries(run.activeSynergies).map(([t, lv]) => `${t}${lv}境`).join('、') || '無';
+    document.getElementById('endHighlightRow').textContent =
+      `本局首功：「${mvpCard ? mvpCard.name : '無'}」 ｜ 達成意象：${activeTagsText}`;
+
+    document.getElementById('endSlotsSummary').innerHTML = run.slots.map(s => {
+      const c = WORD_CARDS.find(w => w.id === s.cardId);
+      return `<span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-stone-800 text-amber-200">${c.name} Lv.${s.level}</span>`;
+    }).join('');
+
+    document.getElementById('endDamageBreakdown').innerHTML = sortedDmg.length
+      ? sortedDmg.map(([cid, val]) => {
+          const cardObj = WORD_CARDS.find(c => c.id === cid);
+          const pct = ((val / totalD) * 100).toFixed(1);
+          return `
+            <div class="space-y-0.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-bold text-stone-800">${cardObj ? cardObj.name : '共鳴'}</span>
+                <span class="text-stone-600">${Math.round(val)} (${pct}%)</span>
+              </div>
+              <div class="w-full h-1.5 bg-stone-300/70 rounded-full overflow-hidden">
+                <div class="h-full bg-[#b33a2b]" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('')
+      : '<div class="text-stone-500">無傷害紀錄</div>';
+
+    document.getElementById('gameOverModal').classList.remove('hidden');
+  }
+
+  const STORAGE_KEY = 'ci_roguelike_leaderboard_v21';
+
+  function getLeaderboard() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) { return []; }
+  }
+
+  function saveLeaderboardEntry(entry) {
+    try {
+      const list = getLeaderboard();
+      const hadRecords = list.length > 0;
+      const prevTopWave = list[0]?.wave || 0;
+      list.push(entry);
+      list.sort((a, b) => (b.wave - a.wave) || (b.kills - a.kills) || (b.time - a.time));
+      const trimmed = list.slice(0, 10);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+      return hadRecords && entry.wave > prevTopWave && trimmed[0] === entry;
+    } catch (e) { return false; }
+  }
+
+  function openRankModal() {
+    const tbody = document.getElementById('rankTableBody');
+    const list = getLeaderboard();
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-stone-500">尚無戰績紀錄</td></tr>`;
+    } else {
+      tbody.innerHTML = list.map((item, idx) => `
+        <tr class="${idx === 0 ? 'bg-amber-500/15 font-bold' : ''}">
+          <td class="py-1.5 px-1.5">${idx + 1}</td>
+          <td class="py-1.5 px-1.5 font-bold">${item.poet}</td>
+          <td class="py-1.5 px-1.5 text-[#b33a2b] truncate max-w-[110px]">${item.poemTitle}</td>
+          <td class="py-1.5 px-1.5 font-black text-[#b33a2b]">第 ${item.wave} 波</td>
+          <td class="py-1.5 px-1.5">${item.kills}</td>
+          <td class="py-1.5 px-1.5">${formatTime(item.time)}</td>
+        </tr>
+      `).join('');
+    }
+    document.getElementById('rankModal').classList.remove('hidden');
+  }
+
+  /* ============================================================================
+   * 十、 介面事件與虛擬搖桿（選角卡片內嵌即時詞人立繪預覽畫布！）
+   * ============================================================================ */
+
+  function renderPoetSelection() {
+    const grid = document.getElementById('poetSelectionGrid');
+    grid.innerHTML = '';
+
+    POETS.forEach(poet => {
+      const sig = WORD_CARDS.find(c => c.id === poet.signatureCardId);
+      const isSelected = poet.id === selectedPoetId;
+      const initBadges = Object.entries(poet.initTags).map(([t, v]) =>
+        `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold" style="color:${IMAGERY_META[t].color};background:${IMAGERY_META[t].bg};">${t}+${v}</span>`
+      ).join('');
+
+      const card = document.createElement('div');
+      card.className = `ink-card rounded-xl p-3 cursor-pointer flex flex-col justify-between ${isSelected ? 'ring-2 ring-[#b33a2b] border-[#b33a2b] bg-amber-50 seal-pulse' : ''}`;
+      card.innerHTML = `
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <div class="flex items-center gap-2.5">
+              <div class="w-12 h-12 rounded-xl bg-[#f4ecdc] border border-stone-400/70 flex items-center justify-center shrink-0 overflow-hidden shadow-inner">
+                <canvas class="poet-preview-canvas" data-poet-id="${poet.id}" width="96" height="96" style="width:48px;height:48px;"></canvas>
+              </div>
+              <div>
+                <div class="flex items-center gap-1">
+                  <span class="text-base font-black text-stone-900">${poet.name}</span>
+                  <span class="text-[10px] text-stone-500">${poet.titleLabel}${poet.title}</span>
+                </div>
+                <div class="text-[10px] text-stone-600 leading-tight mt-0.5">${poet.appearanceDesc}</div>
+              </div>
+            </div>
+            <div class="flex flex-col gap-0.5 items-end shrink-0">${initBadges}</div>
+          </div>
+          <div class="text-xs font-bold text-[#b33a2b]">本命：「${sig.name}」</div>
+          <p class="text-[11px] text-stone-700 leading-snug mb-1.5">${sig.desc}</p>
+        </div>
+        <div class="pt-1.5 border-t border-stone-300 text-[10px] text-stone-800">
+          <strong>【${poet.passiveName}】</strong>${poet.passiveDesc}
+        </div>
+      `;
+      card.addEventListener('click', () => {
+        selectedPoetId = poet.id;
+        renderPoetSelection();
+      });
+      grid.appendChild(card);
+
+      // 繪製詞人專屬立繪預覽
+      const pCanvas = card.querySelector('.poet-preview-canvas');
+      if (pCanvas) {
+        const pCtx = pCanvas.getContext('2d');
+        pCtx.setTransform(2, 0, 0, 2, 0, 0);
+        drawPoetCharacter(pCtx, null, poet, 24, 29, 0.86);
+      }
+    });
+  }
+
+  function startNewSession() {
+    run = createNewRun(selectedPoetId);
+    gameState = 'PLAYING';
+    inspectedSlotIndex = -1;
+    lastTimestamp = performance.now();
+
+    document.getElementById('slotTooltip').classList.add('hidden');
+    document.getElementById('startModal').classList.add('hidden');
+    document.getElementById('pauseModal').classList.add('hidden');
+    document.getElementById('gameOverModal').classList.add('hidden');
+    document.getElementById('levelUpModal').classList.add('hidden');
+    document.getElementById('synergyDrawer').classList.add('hidden');
+    drawerAutoPaused = false;
+    document.getElementById('hudLayer').classList.remove('hidden');
+
+    updateHud();
+    pushCenterBanner(`第 1 波・開戰！`, 'wave');
+  }
+
+  function togglePause() {
+    if (!run) return;
+    if (gameState === 'PLAYING') {
+      gameState = 'PAUSED';
+      document.getElementById('pauseTimeText').textContent = formatTime(run.time);
+      document.getElementById('pauseKillsText').textContent = run.kills;
+      document.getElementById('pauseModal').classList.remove('hidden');
+    } else if (gameState === 'PAUSED') {
+      gameState = 'PLAYING';
+      lastTimestamp = performance.now();
+      document.getElementById('pauseModal').classList.add('hidden');
+    }
+  }
+
+  let drawerAutoPaused = false;
+  function closeSynergyDrawer() {
+    document.getElementById('synergyDrawer').classList.add('hidden');
+    if (drawerAutoPaused) {
+      drawerAutoPaused = false;
+      if (gameState === 'PAUSED') {
+        gameState = 'PLAYING';
+        lastTimestamp = performance.now();
+      }
+    }
+  }
+
+  function openSynergyDrawer() {
+    if (gameState === 'PLAYING') {
+      gameState = 'PAUSED';
+      drawerAutoPaused = true;
+    }
+    const content = document.getElementById('synergyDetailContent');
+    let html = '';
+    if (run && run.slots.length) {
+      html += `<div class="font-bold text-stone-900">✦ 我的詞句</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-2">`;
+      run.slots.forEach(slot => {
+        const c = WORD_CARDS.find(w => w.id === slot.cardId);
+        if (!c) return;
+        html += `
+          <div class="p-2 rounded-lg border bg-white/60 border-stone-400">
+            <div class="font-black text-stone-900">「${c.name}」<span class="text-[10px] text-[#b33a2b]">Lv.${slot.level}</span> <span class="text-[10px] text-stone-500">${c.tags.join('・')}</span></div>
+            <div class="text-[10px] text-stone-500">${c.src}</div>
+            <div class="text-[11px] text-stone-700 mt-0.5">${c.desc}</div>
+          </div>`;
+      });
+      html += `</div>`;
+    }
+    html += `<div class="font-bold text-stone-900">✦ 雙意象交匯</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-2">`;
+    DUAL_SYNERGIES.forEach(ds => {
+      const active = run && run.activeDuals.some(d => d.id === ds.id);
+      html += `
+        <div class="p-2 rounded-lg border ${active ? 'bg-red-900/15 border-[#b33a2b]' : 'bg-stone-500/10 border-stone-400'}">
+          <div class="font-black text-[#b33a2b]">${ds.name} ${active ? '✓' : ''}</div>
+          <div class="text-[10px] text-stone-500">${ds.src}</div>
+          <div class="text-[11px] text-stone-700 mt-0.5">${ds.desc}</div>
+        </div>
+      `;
+    });
+    html += `</div><div class="font-bold text-stone-900">✦ 八大基礎意象</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">`;
+    IMAGERY_LIST.forEach(tag => {
+      const meta = IMAGERY_META[tag];
+      const cnt = run ? (run.imageryCounts[tag] || 0) : 0;
+      html += `
+        <div class="p-2 rounded-lg border bg-white/60" style="border-color:${meta.color}66">
+          <div class="flex justify-between font-black" style="color:${meta.color}">
+            <span>【${tag}】</span><span>${cnt} 點</span>
+          </div>
+          <div class="text-[11px] text-stone-700 mt-0.5">${meta.desc}</div>
+        </div>
+      `;
+    });
+    html += `</div>`;
+    content.innerHTML = html;
+    document.getElementById('synergyDrawer').classList.remove('hidden');
+  }
+
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'Escape') {
+      if (e.repeat) return;
+      if (!document.getElementById('synergyDrawer').classList.contains('hidden')) closeSynergyDrawer();
+      else togglePause();
+    }
+    else if (e.code === 'KeyR' && !e.repeat && (gameState === 'PAUSED' || gameState === 'GAMEOVER')) startNewSession();
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+  window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; touchInput.active = false; touchInput.dx = 0; touchInput.dy = 0; });
+
+  canvas.addEventListener('pointerdown', e => {
+    if (gameState !== 'PLAYING') return;
+    if (inspectedSlotIndex !== -1) {
+      inspectedSlotIndex = -1;
+      document.getElementById('slotTooltip').classList.add('hidden');
+      updateHud();
+    }
+    touchInput.active = true;
+    touchInput.pointerId = e.pointerId;
+    touchInput.baseX = e.clientX;
+    touchInput.baseY = e.clientY;
+    touchInput.knobX = e.clientX;
+    touchInput.knobY = e.clientY;
+    touchInput.dx = 0;
+    touchInput.dy = 0;
+  });
+  window.addEventListener('pointermove', e => {
+    if (!touchInput.active || e.pointerId !== touchInput.pointerId) return;
+    const rawDx = e.clientX - touchInput.baseX;
+    const rawDy = e.clientY - touchInput.baseY;
+    const dist = Math.hypot(rawDx, rawDy);
+    const maxR = 40;
+    if (dist > 6) {
+      const clamped = Math.min(maxR, dist);
+      const ang = Math.atan2(rawDy, rawDx);
+      touchInput.knobX = touchInput.baseX + Math.cos(ang) * clamped;
+      touchInput.knobY = touchInput.baseY + Math.sin(ang) * clamped;
+      touchInput.dx = Math.cos(ang);
+      touchInput.dy = Math.sin(ang);
+    } else {
+      touchInput.knobX = e.clientX;
+      touchInput.knobY = e.clientY;
+      touchInput.dx = 0;
+      touchInput.dy = 0;
+    }
+  });
+  window.addEventListener('pointerup', e => {
+    if (e.pointerId === touchInput.pointerId) {
+      touchInput.active = false;
+      touchInput.pointerId = null;
+      touchInput.dx = 0;
+      touchInput.dy = 0;
+    }
+  });
+
+  document.getElementById('beginGameBtn').addEventListener('click', startNewSession);
+  document.getElementById('playAgainBtn').addEventListener('click', startNewSession);
+  document.getElementById('pauseRestartBtn').addEventListener('click', startNewSession);
+  document.getElementById('pauseBtn').addEventListener('click', togglePause);
+  document.getElementById('resumeBtn').addEventListener('click', togglePause);
+  document.getElementById('pauseSynergyBtn').addEventListener('click', openSynergyDrawer);
+  document.getElementById('pauseToTitleBtn').addEventListener('click', () => {
+    document.getElementById('pauseModal').classList.add('hidden');
+    document.getElementById('hudLayer').classList.add('hidden');
+    document.getElementById('startModal').classList.remove('hidden');
+    gameState = 'START';
+  });
+
+  document.getElementById('changePoetBtn').addEventListener('click', () => {
+    document.getElementById('gameOverModal').classList.add('hidden');
+    document.getElementById('hudLayer').classList.add('hidden');
+    document.getElementById('startModal').classList.remove('hidden');
+    gameState = 'START';
+  });
+
+  document.getElementById('rerollBtn').addEventListener('click', () => {
+    if (!run || run.rerollsLeft <= 0) return;
+    run.rerollsLeft -= 1;
+    document.getElementById('rerollCountBadge').textContent = `(${run.rerollsLeft})`;
+    document.getElementById('rerollBtn').disabled = run.rerollsLeft <= 0;
+    document.getElementById('replacePanel').classList.add('hidden');
+    run.pendingReplaceCard = null;
+    triggerYanshuLevelUpOnce(run);
+    renderUpgradeOptions(rollUpgradeChoices(run, run.lastOfferedIds));
+  });
+
+  document.getElementById('cancelReplaceBtn').addEventListener('click', () => {
+    run.pendingReplaceCard = null;
+    document.getElementById('replacePanel').classList.add('hidden');
+  });
+
+  document.getElementById('toggleSynergyBtn').addEventListener('click', openSynergyDrawer);
+  document.getElementById('closeSynergyBtn').addEventListener('click', closeSynergyDrawer);
+
+  document.getElementById('startRankBtn').addEventListener('click', openRankModal);
+  document.getElementById('endRankBtn').addEventListener('click', openRankModal);
+  document.getElementById('closeRankBtn').addEventListener('click', () => {
+    document.getElementById('rankModal').classList.add('hidden');
+  });
+
+  function renderRuleSources() {
+    const body = document.getElementById('ruleBody');
+    if (document.getElementById('ruleSources')) return;
+    const rows = WORD_CARDS.map(c => `<div>「${c.name}」— ${c.src}</div>`).join('')
+      + DUAL_SYNERGIES.map(d => `<div>【交匯】「${d.name}」— ${d.src}</div>`).join('');
+    body.insertAdjacentHTML('beforeend', `<div id="ruleSources" class="pt-2 border-t border-stone-400"><p class="font-bold mb-1">📚 詞句出處（皆為宋詞名篇，依各詞原題標示）</p><div class="text-[11px] space-y-0.5">${rows}</div></div>`);
+  }
+  document.getElementById('startRuleBtn').addEventListener('click', () => {
+    renderRuleSources();
+    document.getElementById('ruleModal').classList.remove('hidden');
+  });
+  document.getElementById('closeRuleBtn').addEventListener('click', () => {
+    document.getElementById('ruleModal').classList.add('hidden');
+  });
+
+  function mainLoop(timestamp) {
+    const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000 || 0.016);
+    lastTimestamp = timestamp;
+    updateGame(dt);
+    renderGame();
+    requestAnimationFrame(mainLoop);
+  }
+
+  window.onload = () => {
+    renderPoetSelection();
+    lastTimestamp = performance.now();
+    requestAnimationFrame(mainLoop);
+  };
+})();
+</script>
+</body>
+</html>
