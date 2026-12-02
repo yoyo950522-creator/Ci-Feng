@@ -123,9 +123,9 @@
       </div>
 
       <!-- 單行精簡資訊列 -->
-      <div class="flex items-center justify-between gap-1.5">
+      <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5">
         <!-- 左：詞人印記 + 生命 + 護盾 + 詞人專屬狀態 -->
-        <div class="bg-[#f4ecdc]/92 backdrop-blur-sm border border-stone-500 rounded-xl px-2.5 py-1 flex items-center gap-2 shadow">
+        <div class="order-1 bg-[#f4ecdc]/92 backdrop-blur-sm border border-stone-500 rounded-xl px-2.5 py-1 flex items-center gap-2 shadow">
           <span id="hudPoetSeal" class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-black text-amber-50 shadow-sm">蘇</span>
           <div id="heartsContainer" class="flex items-center gap-0.5 text-sm"></div>
           <div id="shieldBadge" class="hidden items-center gap-0.5 text-[11px] font-bold px-1.5 py-0.5 rounded bg-teal-900/15 text-teal-900 border border-teal-700/30">
@@ -137,7 +137,7 @@
         </div>
 
         <!-- 中：波數與倒數 -->
-        <div id="wavePanel" class="bg-[#231d18]/92 text-[#f3ead8] border-2 border-[#c59b27] rounded-xl px-3.5 pt-1 pb-1.5 text-center shadow-lg min-w-[150px] sm:min-w-[190px]">
+        <div id="wavePanel" class="order-3 sm:order-2 w-full sm:w-auto bg-[#231d18]/92 text-[#f3ead8] border-2 border-[#c59b27] rounded-xl px-3.5 pt-1 pb-1.5 text-center shadow-lg sm:min-w-[190px]">
           <div class="flex items-baseline justify-center gap-2 leading-none">
             <span id="waveTitleText" class="text-xs sm:text-sm font-black text-amber-300">第 1 波</span>
             <span id="waveSubText" class="text-2xl sm:text-3xl font-black text-stone-50 tabular-nums">45s</span>
@@ -149,7 +149,7 @@
         </div>
 
         <!-- 右：音效／震動／詞境與暫停 -->
-        <div class="flex items-center gap-1 pointer-events-auto">
+        <div class="order-2 sm:order-3 flex items-center gap-1 pointer-events-auto">
           <button id="toggleSoundBtn" class="ink-btn px-2 py-1.5 rounded-xl text-xs font-bold shadow" title="切換音效">🔊 音效</button>
           <button id="toggleVibrateBtn" class="ink-btn px-2 py-1.5 rounded-xl text-xs font-bold shadow" title="切換震動">📳 震動</button>
           <button id="toggleSynergyBtn" class="ink-btn px-2.5 py-1.5 rounded-xl text-xs font-bold shadow flex items-center gap-1" title="查看持有詞句與意象羈絆">
@@ -377,9 +377,31 @@
    * 零、 音效（Web Audio 合成）與震動回饋系統
    * ============================================================================ */
 
+  const FEEDBACK_KEY = 'ci_roguelike_feedback_v1';
+  const canVibrate = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+
+  function loadFeedbackPrefs() {
+    try {
+      const raw = localStorage.getItem(FEEDBACK_KEY);
+      if (raw) {
+        const o = JSON.parse(raw);
+        return { sound: o.sound !== false, vibrate: o.vibrate !== false };
+      }
+    } catch (e) {}
+    return { sound: true, vibrate: true };
+  }
+  function saveFeedbackPrefs() {
+    try {
+      localStorage.setItem(FEEDBACK_KEY, JSON.stringify({
+        sound: feedbackState.soundEnabled, vibrate: feedbackState.vibrateEnabled
+      }));
+    } catch (e) {}
+  }
+
+  const _prefs = loadFeedbackPrefs();
   const feedbackState = {
-    soundEnabled: true,
-    vibrateEnabled: true,
+    soundEnabled: _prefs.sound,
+    vibrateEnabled: _prefs.vibrate,
     ctx: null,
     lastSfxAt: {},
     lastVibAt: 0
@@ -403,8 +425,7 @@
   }
 
   function triggerHaptic(pattern, minGapMs = 70) {
-    if (!feedbackState.vibrateEnabled) return;
-    if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+    if (!feedbackState.vibrateEnabled || !canVibrate) return;
     const now = performance.now();
     if (now - feedbackState.lastVibAt < minGapMs) return;
     feedbackState.lastVibAt = now;
@@ -517,8 +538,16 @@
     ['toggleVibrateBtn', 'startVibrateBtn'].forEach(id => {
       const btn = document.getElementById(id);
       if (btn) {
-        btn.textContent = feedbackState.vibrateEnabled ? '📳 震動' : '📴 無震';
-        btn.classList.toggle('opacity-60', !feedbackState.vibrateEnabled);
+        if (!canVibrate) {
+          // iPhone Safari 等不支援震動 API 的裝置
+          btn.textContent = '📵 無震動';
+          btn.title = '此瀏覽器不支援網頁震動（iPhone Safari 不支援，Android Chrome 才有）';
+          btn.classList.add('opacity-50');
+          btn.disabled = true;
+        } else {
+          btn.textContent = feedbackState.vibrateEnabled ? '📳 震動' : '📴 無震';
+          btn.classList.toggle('opacity-60', !feedbackState.vibrateEnabled);
+        }
       }
     });
   }
@@ -551,14 +580,14 @@
   ];
 
   const WORD_CARDS = [
-    { id: 'da_jiang', name: '江海寄餘生', short: '江海', rarity: 2, tags: ['江海'], type: 'wave', fx: 'wave_crest', cd: 1.95, dmg: 44, radius: 36, waveLife: 0.75, knockback: 220, color: '#2c7a7b', src: '蘇軾〈臨江仙·夜歸臨皋〉', desc: '朝最近敵向推出一道江水浪頭，擊退並沖刷路徑敵人。' },
+    { id: 'da_jiang', name: '江海寄餘生', short: '江海', rarity: 2, tags: ['江海'], type: 'wave', fx: 'wave_crest', cd: 1.85, dmg: 50, radius: 40, waveLife: 0.78, knockback: 220, color: '#2c7a7b', src: '蘇軾〈臨江仙·夜歸臨皋〉', desc: '朝最近敵向推出一道江水浪頭，擊退並沖刷路徑敵人。' },
     { id: 'que_yue', name: '缺月掛疏桐', short: '缺月', rarity: 1, tags: ['明月', '孤舟'], type: 'projectile', fx: 'crescent', cd: 1.15, dmg: 29, speed: 440, pierce: 2, color: '#c59b27', src: '蘇軾〈卜算子·黃州定慧院寓居作〉', desc: '射出清冷穿透月光波，3級改為雙發月光。' },
     { id: 'qian_li', name: '千里共嬋娟', short: '嬋娟', rarity: 3, tags: ['明月', '江海'], type: 'moon_domain', fx: 'moon_halo', cd: 2.95, dmg: 48, radius: 118, duration: 2.9, color: '#d69e2e', src: '蘇軾〈水調歌頭·明月幾時有〉', desc: '展開隨身月華光環周期震盪，並微幅縮減全冷卻。' },
     { id: 'leng_leng', name: '冷冷清清', short: '冷清', rarity: 2, tags: ['離愁', '杯酒'], type: 'zone', fx: 'sorrow_mist', cd: 2.85, dmg: 22, radius: 78, duration: 3.2, color: '#553c9a', src: '李清照〈聲聲慢·尋尋覓覓〉', desc: '在敵群處生成霜愁寒域，減速並持續造成離愁DOT。' },
     { id: 'lv_fei', name: '梧桐更兼細雨', short: '細雨', rarity: 1, tags: ['風雨', '離愁'], type: 'dot_dart', fx: 'rain_needle', cd: 1.12, dmg: 18, dotDmg: 19, dotDur: 3.0, speed: 410, color: '#805ad5', src: '李清照〈聲聲慢·尋尋覓覓〉', desc: '射出細雨墨彈，命中附加離愁持續掉血。' },
     { id: 'jian_bu_duan', name: '執手相看淚眼', short: '執手', rarity: 3, tags: ['離愁', '孤舟'], type: 'tether', fx: 'silk_vortex', cd: 2.50, dmg: 30, dotDmg: 32, radius: 108, color: '#6b46c1', src: '柳永〈雨霖鈴·寒蟬淒切〉', desc: '以墨絲將小範圍敵群向中心聚攏並擴散 DOT。' },
     { id: 'zui_li', name: '把吳鉤看了', short: '吳鉤', rarity: 2, tags: ['金戈'], type: 'slash', fx: 'blade_arc', cd: 1.38, dmg: 52, radius: 82, color: '#b33a2b', src: '辛棄疾〈水龍吟·登建康賞心亭〉', desc: '向前方揮出赤紅劍氣劈砍近身敵群。' },
-    { id: 'chui_jiao', name: '怒髮衝冠', short: '衝冠', rarity: 1, tags: ['金戈', '風雨'], type: 'nova', fx: 'ink_shock', cd: 1.85, dmg: 34, radius: 82, knockback: 185, color: '#c53030', src: '岳飛〈滿江紅·怒髮衝冠〉', desc: '怒髮衝冠，迸發近身震波，震退貼身宦官。' },
+    { id: 'chui_jiao', name: '怒髮衝冠', short: '衝冠', rarity: 1, tags: ['金戈', '風雨'], type: 'nova', fx: 'ink_shock', cd: 1.75, dmg: 38, radius: 90, knockback: 185, color: '#c53030', src: '岳飛〈滿江紅·怒髮衝冠〉', desc: '怒髮衝冠，迸發近身震波，震退貼身宦官。' },
     { id: 'qi_tun', name: '氣吞萬里如虎', short: '如虎', rarity: 3, tags: ['金戈', '江海'], type: 'tiger_charge', fx: 'tiger_wave', cd: 2.75, dmg: 82, radius: 48, waveLife: 0.80, color: '#9b2c2c', src: '辛棄疾〈永遇樂·千古江山〉', desc: '猛虎鐵騎衝擊波橫掃前方，3級斬殺縮短全冷卻。' },
     { id: 'jin_ge', name: '金戈鐵馬', short: '鐵馬', rarity: 1, tags: ['金戈', '霜雪'], type: 'projectile', fx: 'iron_lance', cd: 1.35, dmg: 26, speed: 520, pierce: 4, color: '#9b2c2c', src: '辛棄疾〈永遇樂·千古江山〉', desc: '射出高速鐵槍，穿透多名敵人。' },
     { id: 'yang_liu', name: '楊柳岸曉風殘月', short: '殘月', rarity: 2, tags: ['明月', '孤舟'], type: 'orbit', fx: 'orbit_moon', cd: 0.20, dmg: 24, orbitRadius: 70, color: '#c59b27', src: '柳永〈雨霖鈴·寒蟬淒切〉', desc: '召喚殘月繞身旋轉切割近身敵人。' },
@@ -587,7 +616,7 @@
       appearanceDesc: '高頂雙層東坡巾・青衫廣袖・腰懸赤紅酒葫蘆',
       signatureCardId: 'da_jiang', initTags: { '江海': 1, '杯酒': 1 },
       passiveName: '曠達', passiveDesc: '觸發【杯酒】時移速 +20%（2.5s）。',
-      color: '#236b6c', robeTrim: '#d97706', speed: 195, pickupRange: 75
+      color: '#236b6c', robeTrim: '#d97706', speed: 200, pickupRange: 78
     },
     {
       id: 'liqingzhao', titleLabel: '號', name: '李清照', title: '易安', prop: 'hairpin',
@@ -621,7 +650,7 @@
       id: 'yuefei', titleLabel: '諡', name: '岳飛', title: '武穆', prop: 'spear',
       appearanceDesc: '銀盔朱纓帥字旗・魚鱗明光重鎧・手持丈八瀝泉槍',
       signatureCardId: 'chui_jiao', initTags: { '金戈': 1, '風雨': 1 },
-      passiveName: '精忠', passiveDesc: '受創後 4 秒內全傷害 +35%。',
+      passiveName: '精忠', passiveDesc: '全傷害常駐 +10%；受創後 4 秒內再 +35%，且無敵時間多 0.8 秒。',
       color: '#7f1d1d', robeTrim: '#e2e8f0', speed: 198, pickupRange: 76
     }
   ];
@@ -672,7 +701,7 @@
   ];
 
   const BOSS_TEMPLATES = [
-    { name: '傳旨內相・魏公公', baseHp: 950, radius: 34, speed: 78, color: '#4a1c40', style: 'decree', atkCd: 4.8 },
+    { name: '傳旨內相・魏公公', baseHp: 750, radius: 34, speed: 78, color: '#4a1c40', style: 'decree', atkCd: 5.0 },
     { name: '東廠提督・曹督主', baseHp: 1650, radius: 32, speed: 105, color: '#1a202c', style: 'dash_dagger', atkCd: 4.2 },
     { name: '司禮監秉筆・王大伴', baseHp: 2600, radius: 40, speed: 72, color: '#742a2a', style: 'heavy_ink', atkCd: 5.2 },
     { name: '九千歲・權閹首領', baseHp: 3800, radius: 44, speed: 92, color: '#553c9a', style: 'supreme', atkCd: 4.0 }
@@ -710,7 +739,9 @@
   };
 
   function getExpNeeded(level) {
-    return 30 + 15 * (level - 1);
+    // 前期維持線性（升級節奏不變），後期加入緩升項，避免後段等級與傷害無限膨脹
+    const l = level - 1;
+    return Math.round(30 + 15 * l + 0.6 * Math.pow(l, 1.55));
   }
 
   function createNewRun(poetId) {
@@ -776,7 +807,8 @@
         hasteTimer: 0,
         wineTrailTimer: 0,
         iceTrailTimer: 0,
-        orbitAngle: 0
+        orbitAngle: 0,
+        tigerCdTimer: 0
       },
 
       slots: [{ cardId: sigCard.id, level: 1, timer: 0.35, maxCd: sigCard.cd }],
@@ -820,10 +852,12 @@
         seaTide: 4.8,
         ironCavalry: 3.6,
         lonelySlash: 2.4,
-        castCounter: 0
+        castCounter: 0,
+        galeTick: 0
       }
     };
 
+    if (poet.id === 'yuefei') r.player.atkBonus += 0.10;   // 精忠常駐加成
     recalcSynergies(r, true);
     return r;
   }
@@ -1306,16 +1340,21 @@
     return '無盡敵潮持續強化！';
   }
 
+  // 敵人血量曲線：前 10 波線性成長，之後每波再 ×1.07，使無盡後段不被玩家增傷線性碾壓
+  function getEnemyHpScale(w) {
+    const linear = 1 + 0.23 * (w - 1);
+    return w > 10 ? linear * Math.pow(1.07, w - 10) : linear;
+  }
+
   function spawnEnemyForWave(r) {
     const w = r.wave;
-    const endlessExtra = Math.max(0, w - 10) * 0.12;
     const earlyEase = w === 1 ? 0.78 : (w === 2 ? 0.90 : 1.0);
-    const hpScale = (1 + 0.23 * (w - 1) + endlessExtra) * earlyEase;
+    const hpScale = getEnemyHpScale(w) * earlyEase;
     const spdScale = 1 + Math.min(0.65, (w - 1) * 0.03);
 
     const types = ['xiaohuangmen'];
     if (w >= 2) types.push('penghe', 'zhangyin');
-    if (w >= 3) types.push('dongchang', 'dongchang');
+    if (w >= 3) types.push('dongchang');
     if (w >= 4) types.push('tideng');
     if (w >= 5) types.push('zhihu');
     if (w >= 6) types.push('daidao');
@@ -1330,7 +1369,7 @@
       xiaohuangmen: { name: '小黃門', hp: 24, speed: 78, radius: 13, color: '#4a5568', kbResist: 0, xp: 2, atkCd: 3.0 },
       penghe:       { name: '捧盒內侍', hp: 18, speed: 128, radius: 11, color: '#2b6cb0', kbResist: 0, xp: 2, atkCd: 3.0 },
       zhangyin:     { name: '司禮掌印太監', hp: 96, speed: 54, radius: 21, color: '#553c9a', kbResist: 0.75, xp: 5, atkCd: 3.0 },
-      dongchang:    { name: '東廠番子', hp: 34, speed: 72, radius: 13, color: '#1a202c', kbResist: 0.1, xp: 3, atkCd: 2.6 },
+      dongchang:    { name: '東廠番子', hp: 34, speed: 72, radius: 13, color: '#1a202c', kbResist: 0.1, xp: 3, atkCd: 3.2 },
       tideng:       { name: '提燈夜巡太監', hp: 56, speed: 66, radius: 15, color: '#b7791f', kbResist: 0.2, xp: 4, atkCd: 4.2 },
       zhihu:        { name: '司設房擲壺內侍', hp: 44, speed: 68, radius: 14, color: '#9c4221', kbResist: 0.15, xp: 4, atkCd: 3.6 },
       daidao:       { name: '御前帶刀侍衛', hp: 62, speed: 82, radius: 15, color: '#9b2c2c', kbResist: 0.3, xp: 4, atkCd: 3.4 },
@@ -1354,7 +1393,7 @@
   function spawnBossForWave(r) {
     const bossIdx = (Math.floor(r.wave / 3) - 1) % BOSS_TEMPLATES.length;
     const tpl = BOSS_TEMPLATES[bossIdx];
-    const hpMult = 1 + 0.22 * Math.max(0, r.wave - 3);
+    const hpMult = (1 + 0.30 * Math.max(0, r.wave - 3)) * (r.wave > 10 ? Math.pow(1.07, r.wave - 10) : 1);
     const maxHp = Math.round(tpl.baseHp * hpMult);
     const angle = Math.random() * Math.PI * 2;
 
@@ -1541,7 +1580,11 @@
 
     const tigerSlot = r.slots.find(s => s.cardId === 'qi_tun');
     if (tigerSlot && tigerSlot.level >= 3) {
-      r.slots.forEach(sl => { sl.timer = Math.max(0, sl.timer - 0.2); });
+      // 每 0.25 秒最多縮短一次，避免群怪連殺時所有詞句冷卻被瞬間清空
+      if (r.player.tigerCdTimer <= 0) {
+        r.player.tigerCdTimer = 0.25;
+        r.slots.forEach(sl => { if (sl.cardId !== 'yi_suo') sl.timer = Math.max(0, sl.timer - 0.2); });
+      }
     }
 
     if (r.poet.id === 'xinqiji') {
@@ -2012,6 +2055,7 @@
     if (p.yanBuffTimer > 0) p.yanBuffTimer -= dt;
     if (p.yueBuffTimer > 0) p.yueBuffTimer -= dt;
     if (p.hasteTimer > 0) p.hasteTimer -= dt;
+    if (p.tigerCdTimer > 0) p.tigerCdTimer -= dt;
 
     if (run.poet.id === 'xinqiji' && p.xinCombo > 0) {
       p.xinNoKillTimer += dt;
@@ -2171,7 +2215,12 @@
     }
 
     if (r.activeSynergies['風雨'] >= 6) {
-      damageEnemiesInCircle(r, p.x, p.y, 82 * areaMult, 12 * getAtkMult(r) * dt * 6, 70 * dt * 8, ['風雨'], null);
+      // 狂風領域：每 0.2 秒跳一次傷害（原本逐幀結算，傷害與音效會隨幀率暴增）
+      r.synergyTimers.galeTick -= dt;
+      if (r.synergyTimers.galeTick <= 0) {
+        r.synergyTimers.galeTick = 0.2;
+        damageEnemiesInCircle(r, p.x, p.y, 82 * areaMult, 14 * getAtkMult(r), 40, ['風雨'], null);
+      }
     }
 
     if (r.activeSynergies['明月'] >= 4) {
@@ -2269,17 +2318,17 @@
       if (normalCount >= 130) r.spawnPausedByCap = true;
       else if (normalCount <= 110) r.spawnPausedByCap = false;
 
-      const spawnInterval = r.wave <= 3 ? Math.max(0.55, 0.85 - r.wave * 0.08) : Math.max(0.22, 1.05 - r.wave * 0.065);
-      r.spawnTimer -= dt;
-      if (r.spawnTimer <= 0) {
-        r.spawnTimer = spawnInterval;
-        if (!r.spawnPausedByCap) {
-          const densityBonus = r.wave >= 5 ? Math.floor((r.wave - 5) / 5) + 1 : 0;
-          const batch = 1 + densityBonus;
-          for (let b = 0; b < batch; b++) {
-            const cur = r.enemies.filter(e => !e.isBoss && e.hp > 0).length;
-            if (cur < 130) spawnEnemyForWave(r);
-          }
+      // 每秒生成量：平滑成長（原本每 5 波會突然翻倍）。fractional 累積，與幀率無關
+      const w = r.wave;
+      const spawnRate = w <= 3 ? [1.3, 1.45, 1.65][w - 1] : Math.min(12, 1.65 + (w - 3) * 0.45);
+      r.spawnAccum = (r.spawnAccum || 0) + spawnRate * dt;
+      if (r.spawnPausedByCap) {
+        r.spawnAccum = Math.min(r.spawnAccum, 1);
+      } else {
+        while (r.spawnAccum >= 1) {
+          r.spawnAccum -= 1;
+          const cur = r.enemies.filter(e => !e.isBoss && e.hp > 0).length;
+          if (cur < 130) spawnEnemyForWave(r);
         }
       }
 
@@ -2472,7 +2521,7 @@
         if (e.atkTimer <= 0 && dist < 440) {
           e.atkTimer = e.atkCd;
           const ang = Math.atan2(p.y - e.y, p.x - e.x);
-          r.enemyProjectiles.push({ x: e.x, y: e.y, vx: Math.cos(ang) * 240, vy: Math.sin(ang) * 240, radius: 5, life: 2.6, color: '#1a202c' });
+          r.enemyProjectiles.push({ x: e.x, y: e.y, vx: Math.cos(ang) * 215, vy: Math.sin(ang) * 215, radius: 5, life: 2.6, color: '#1a202c' });
         }
       } else if (e.kind === 'tideng') {
         e.x += nx * e.speed * moveMult * dt;
@@ -2543,7 +2592,9 @@
     if (boss.style === 'decree') {
       const rad = 78 * rageMult;
       r.zones.push({ kind: 'enemy_meteor', x: p.x, y: p.y, radius: rad, life: 1.2, maxLife: 1.2 });
-      for (let k = -2; k <= 2; k++) {
+      // 半血前為 3 向扇形，狂暴後才擴成 5 向（讓第一個首領更好上手）
+      const fan = boss.enraged ? 2 : 1;
+      for (let k = -fan; k <= fan; k++) {
         const ang = baseAng + k * 0.22;
         r.enemyProjectiles.push({ x: boss.x, y: boss.y, vx: Math.cos(ang) * 235, vy: Math.sin(ang) * 235, radius: 6, life: 3.0, color: '#702459' });
       }
@@ -2610,7 +2661,7 @@
     p.lives -= 1;
     r.damageTakenCount += 1;
     if (r.poet.id === 'yuefei') p.yueBuffTimer = 4.0;
-    p.invulnTimer = 2.0;
+    p.invulnTimer = r.poet.id === 'yuefei' ? 2.8 : 2.0;   // 岳飛「精忠」：受創後多 0.8 秒無敵
     triggerScreenShake(r, 0.3, 7);
     playSfx('hurt');
     triggerHaptic([80, 45, 90], 200);
@@ -2634,10 +2685,12 @@
 
   function updatePickups(r, dt) {
     const p = r.player;
+    const zhuSlot = r.slots.find(s => s.cardId === 'zhu_zhang');
+    const pickRange = p.pickupRange + (zhuSlot ? (zhuSlot.level === 1 ? 15 : (zhuSlot.level === 2 ? 25 : 35)) : 0);
     for (let i = r.pickups.length - 1; i >= 0; i--) {
       const item = r.pickups[i];
       const d = Math.hypot(p.x - item.x, p.y - item.y);
-      if (item.magnetized || d <= p.pickupRange) {
+      if (item.magnetized || d <= pickRange) {
         const ang = Math.atan2(p.y - item.y, p.x - item.x);
         const spd = item.magnetized ? 540 : 340;
         item.x += Math.cos(ang) * spd * dt;
@@ -3858,7 +3911,7 @@
       boss: 'bg-[#b33a2b]/95 text-white border-red-300'
     };
     div.style.marginTop = `${container.children.length * 34}px`;
-    div.className = `animate-scroll-banner fixed top-20 left-1/2 border rounded-xl px-3.5 py-1 text-xs font-black shadow-xl z-20 whitespace-nowrap max-w-[90vw] truncate ${styles[kind] || styles.wave}`;
+    div.className = `animate-scroll-banner fixed top-32 sm:top-20 left-1/2 border rounded-xl px-3.5 py-1 text-xs font-black shadow-xl z-20 whitespace-nowrap max-w-[90vw] truncate ${styles[kind] || styles.wave}`;
     div.textContent = text;
     container.appendChild(div);
     setTimeout(() => { if (div.parentNode) div.parentNode.removeChild(div); }, 3500);
@@ -4194,6 +4247,7 @@
             ensureAudioContext();
             playSfx('click');
           }
+          saveFeedbackPrefs();
           syncFeedbackButtons();
         });
       }
@@ -4208,6 +4262,7 @@
           if (feedbackState.vibrateEnabled) {
             triggerHaptic(25, 0);
           }
+          saveFeedbackPrefs();
           syncFeedbackButtons();
         });
       }
@@ -4495,14 +4550,21 @@
   });
 
   function mainLoop(timestamp) {
-    const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000 || 0.016);
-    lastTimestamp = timestamp;
-    updateGame(dt);
-    renderGame();
+    // 先排下一幀：即使某一幀發生例外，遊戲迴圈也不會就此中斷凍結
     requestAnimationFrame(mainLoop);
+    // dt 夾在 0~0.05：lastTimestamp 由 performance.now() 設定，可能略晚於 rAF 的 timestamp 而得到負 dt
+    const dt = Math.max(0, Math.min(0.05, (timestamp - lastTimestamp) / 1000 || 0.016));
+    lastTimestamp = timestamp;
+    try {
+      updateGame(dt);
+    } catch (err) { console.error('updateGame error', err); }
+    try {
+      renderGame();
+    } catch (err) { console.error('renderGame error', err); resizeCanvas(); }
   }
 
   window.onload = () => {
+    bindFeedbackControls();
     renderPoetSelection();
     lastTimestamp = performance.now();
     requestAnimationFrame(mainLoop);
