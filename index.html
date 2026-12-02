@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>《詞鋒破陣》v4.4 — 全事件音效與觸覺回饋版</title>
+  <title>《詞鋒破陣》v4.5 — 手機適配・六大秘寶平替・續航調優版</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
   <style>
@@ -112,53 +112,54 @@
 
   <!-- 戰鬥常駐 HUD -->
   <div id="hudLayer" class="hidden pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-2 sm:p-3">
-    <!-- 頂部狀態區 -->
+    <!-- 頂部狀態區（針對手機直向螢幕重新分層，確保右上角暫停鍵永遠獨立且好按） -->
     <div class="flex flex-col gap-1.5 w-full max-w-4xl mx-auto">
-      <!-- 經驗條 -->
-      <div class="w-full h-3 bg-stone-900/85 rounded-full border border-amber-700/60 overflow-hidden relative shadow-inner">
-        <div id="xpBarFill" class="h-full bg-gradient-to-r from-amber-700 via-amber-500 to-amber-200 transition-all duration-150" style="width: 0%;"></div>
-        <div id="xpText" class="absolute inset-0 flex items-center justify-center text-[10px] font-black text-amber-50 drop-shadow leading-none tracking-wide">
-          Lv.1 (0/30)
+      <!-- 第一列：經驗條 + 右側大顆機能鈕（電腦/手機皆不會擠出畫面） -->
+      <div class="flex items-center gap-1.5 w-full">
+        <div class="flex-1 h-3.5 bg-stone-900/85 rounded-full border border-amber-700/60 overflow-hidden relative shadow-inner">
+          <div id="xpBarFill" class="h-full bg-gradient-to-r from-amber-700 via-amber-500 to-amber-200 transition-all duration-150" style="width: 0%;"></div>
+          <div id="xpText" class="absolute inset-0 flex items-center justify-center text-[10px] font-black text-amber-50 drop-shadow leading-none tracking-wide">
+            Lv.1 (0/30)
+          </div>
+        </div>
+        <!-- 機能按鈕群：手機上僅顯示精簡圖示＋大熱區，音效/震動在桌面顯示、手機收進暫停選單 -->
+        <div class="flex items-center gap-1 pointer-events-auto shrink-0">
+          <button id="toggleSoundBtn" class="hidden sm:inline-flex ink-btn px-2 py-1.5 rounded-xl text-xs font-bold shadow" title="切換音效">🔊 音效</button>
+          <button id="toggleVibrateBtn" class="hidden sm:inline-flex ink-btn px-2 py-1.5 rounded-xl text-xs font-bold shadow" title="切換震動">📳 震動</button>
+          <button id="toggleSynergyBtn" class="ink-btn px-2.5 py-1.5 min-h-[34px] rounded-xl text-xs font-bold shadow flex items-center gap-1" title="查看持有詞句與意象羈絆">
+            <span>詞境</span>
+            <span id="activeSynergyCount" class="hidden px-1 rounded bg-amber-500/25 text-amber-300 text-[10px]">0</span>
+          </button>
+          <button id="pauseBtn" class="cinnabar-btn px-3 py-1.5 min-w-[40px] min-h-[34px] rounded-xl text-sm font-black shadow flex items-center justify-center" title="暫停 (ESC)">
+            ⏸
+          </button>
         </div>
       </div>
 
-      <!-- 單行精簡資訊列 -->
-      <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5">
-        <!-- 左：詞人印記 + 生命 + 護盾 + 詞人專屬狀態 -->
-        <div class="order-1 bg-[#f4ecdc]/92 backdrop-blur-sm border border-stone-500 rounded-xl px-2.5 py-1 flex items-center gap-2 shadow">
-          <span id="hudPoetSeal" class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-black text-amber-50 shadow-sm">蘇</span>
-          <div id="heartsContainer" class="flex items-center gap-0.5 text-sm"></div>
-          <div id="shieldBadge" class="hidden items-center gap-0.5 text-[11px] font-bold px-1.5 py-0.5 rounded bg-teal-900/15 text-teal-900 border border-teal-700/30">
+      <!-- 第二列：左（生命/秘寶）與右（波數倒數）自適應並排 -->
+      <div class="flex items-center justify-between gap-1.5 w-full">
+        <!-- 左：詞人印記 + 生命 + 護盾 + 秘寶欄 -->
+        <div class="bg-[#f4ecdc]/92 backdrop-blur-sm border border-stone-500 rounded-xl px-2 py-1 flex flex-wrap items-center gap-1.5 shadow min-w-0">
+          <span id="hudPoetSeal" class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-black text-amber-50 shadow-sm shrink-0">蘇</span>
+          <div id="heartsContainer" class="flex items-center gap-0.5 text-xs sm:text-sm shrink-0"></div>
+          <div id="shieldBadge" class="hidden items-center gap-0.5 text-[10px] sm:text-[11px] font-bold px-1.5 py-0.5 rounded bg-teal-900/15 text-teal-900 border border-teal-700/30 shrink-0">
             <span>🛡️</span>
             <span id="shieldStatusText">就緒</span>
           </div>
-          <div id="poetBuffBadge" class="hidden items-center gap-0.5 text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-900/15 text-amber-950 border border-amber-700/30"></div>
-          <div id="relicsHudContainer" class="hidden items-center gap-1 pl-1 border-l border-stone-400/70"></div>
+          <div id="poetBuffBadge" class="hidden items-center gap-0.5 text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-900/15 text-amber-950 border border-amber-700/30 shrink-0"></div>
+          <div id="relicsHudContainer" class="hidden items-center gap-1 pl-1 border-l border-stone-400/70 shrink-0"></div>
         </div>
 
-        <!-- 中：波數與倒數 -->
-        <div id="wavePanel" class="order-3 sm:order-2 w-full sm:w-auto bg-[#231d18]/92 text-[#f3ead8] border-2 border-[#c59b27] rounded-xl px-3.5 pt-1 pb-1.5 text-center shadow-lg sm:min-w-[190px]">
-          <div class="flex items-baseline justify-center gap-2 leading-none">
-            <span id="waveTitleText" class="text-xs sm:text-sm font-black text-amber-300">第 1 波</span>
-            <span id="waveSubText" class="text-2xl sm:text-3xl font-black text-stone-50 tabular-nums">45s</span>
-            <span class="text-[11px] text-stone-400">斬 <strong id="killCountText" class="text-amber-200">0</strong></span>
+        <!-- 右：波數與倒數 -->
+        <div id="wavePanel" class="bg-[#231d18]/92 text-[#f3ead8] border-2 border-[#c59b27] rounded-xl px-2.5 sm:px-3.5 pt-1 pb-1 text-center shadow-lg shrink-0 min-w-[132px] sm:min-w-[185px]">
+          <div class="flex items-baseline justify-center gap-1.5 sm:gap-2 leading-none">
+            <span id="waveTitleText" class="text-[11px] sm:text-sm font-black text-amber-300">第 1 波</span>
+            <span id="waveSubText" class="text-xl sm:text-3xl font-black text-stone-50 tabular-nums">28s</span>
+            <span class="text-[10px] sm:text-[11px] text-stone-400">斬 <strong id="killCountText" class="text-amber-200">0</strong></span>
           </div>
           <div class="w-full h-1.5 mt-1 bg-stone-700 rounded-full overflow-hidden">
             <div id="waveBarFill" class="h-full bg-[#c59b27]" style="width:100%"></div>
           </div>
-        </div>
-
-        <!-- 右：音效／震動／詞境與暫停 -->
-        <div class="order-2 sm:order-3 flex items-center gap-1 pointer-events-auto">
-          <button id="toggleSoundBtn" class="ink-btn px-2 py-1.5 rounded-xl text-xs font-bold shadow" title="切換音效">🔊 音效</button>
-          <button id="toggleVibrateBtn" class="ink-btn px-2 py-1.5 rounded-xl text-xs font-bold shadow" title="切換震動">📳 震動</button>
-          <button id="toggleSynergyBtn" class="ink-btn px-2.5 py-1.5 rounded-xl text-xs font-bold shadow flex items-center gap-1" title="查看持有詞句與意象羈絆">
-            <span>詞境</span>
-            <span id="activeSynergyCount" class="hidden px-1 rounded bg-amber-500/25 text-amber-300 text-[10px]">0</span>
-          </button>
-          <button id="pauseBtn" class="ink-btn px-2.5 py-1.5 rounded-xl text-xs font-bold shadow" title="暫停 (ESC)">
-            ⏸
-          </button>
         </div>
       </div>
 
@@ -196,12 +197,38 @@
       <div class="text-xs text-stone-700 bg-stone-800/10 py-1.5 rounded-lg">
         時辰：<strong id="pauseTimeText">00:00</strong> ｜ 斬閹：<strong id="pauseKillsText">0</strong>
       </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="pauseSoundBtn" class="ink-btn py-2 rounded-xl font-bold text-xs">🔊 音效</button>
+        <button id="pauseVibrateBtn" class="ink-btn py-2 rounded-xl font-bold text-xs">📳 震動</button>
+      </div>
       <div class="flex flex-col gap-2">
         <button id="resumeBtn" class="cinnabar-btn py-2.5 rounded-xl font-black text-sm">繼續入陣</button>
         <button id="pauseSynergyBtn" class="ink-btn py-2 rounded-xl font-bold text-sm">查看詞句與詞境</button>
         <button id="pauseRestartBtn" class="ink-btn py-2 rounded-xl font-bold text-sm">重新開局 (R)</button>
         <button id="pauseToTitleBtn" class="ink-btn py-2 rounded-xl font-bold text-sm">返回選角</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 首領秘寶替換彈窗（滿 3 件且獲得新秘寶時彈出，等級平替） -->
+  <div id="relicModal" class="hidden fixed inset-0 z-35 bg-black/78 flex items-center justify-center p-3 sm:p-5">
+    <div class="xuan-paper rounded-2xl max-w-xl w-full p-4 sm:p-5 space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="border-b border-stone-400 pb-2.5 flex items-center justify-between">
+        <div>
+          <span class="text-xs font-black text-[#b33a2b]">首領秘寶・三欄已滿</span>
+          <h2 class="text-lg sm:text-xl font-black text-stone-900">是否替換鎮陣秘寶？（等級直接平替）</h2>
+        </div>
+      </div>
+
+      <!-- 新獲得的秘寶資訊 -->
+      <div id="newRelicPreviewCard" class="ink-card rarity-3 rounded-xl p-3 bg-amber-50/90"></div>
+
+      <div class="text-xs font-bold text-stone-700">點擊下方現有秘寶進行替換（新秘寶將直接繼承該格等級）：</div>
+      <div id="relicReplaceGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+
+      <button id="discardNewRelicBtn" class="ink-btn w-full py-2.5 rounded-xl text-xs font-bold mt-1">
+        放棄此秘寶（化為 45 點經驗）
+      </button>
     </div>
   </div>
 
@@ -356,10 +383,10 @@
         <button id="closeRuleBtn" class="ink-btn px-3 py-1 rounded-lg text-xs font-bold">明瞭</button>
       </div>
       <div id="ruleBody" class="overflow-y-auto space-y-2 text-xs text-stone-800 leading-relaxed">
-        <p><strong>・朱印 3 命與無敵盾：</strong>生命固定 3 點（單局最多恢復 3 次）。持有絕唱「一蓑煙雨任平生」每 30 秒生成 1 層無敵盾優先抵傷。</p>
+        <p><strong>・朱印 3 命與無敵盾：</strong>初始生命 3 點，擊殺小怪有機率掉落「參湯」回血。持有絕唱「一蓑煙雨任平生」每 30 秒生成 1 層無敵盾優先抵傷。</p>
         <p><strong>・6 格詞箋與 1 級替換：</strong>最多裝備 6 張詞句卡（最高 3 級）。滿 6 格替換時新卡一律從 1 級開始。每局初始 2 次重抽。</p>
         <p><strong>・八大意象羈絆：</strong>詞人天賦 + 持有詞句卡數（1 張計 1 點），達 2 / 4 / 6 點解鎖流派強化，湊齊指定雙意象可覺醒交匯技。</p>
-        <p><strong>・首領秘寶（最多 3 件）：</strong>每逢首領波（第 3、6、9…波）擊殺首領必掉落秘寶，最多持有 3 件，重複拾取同一秘寶可無限疊級。</p>
+        <p><strong>・六大首領秘寶（秘寶欄 3 格）：</strong>全圖共 6 件首領秘寶，擊殺首領隨機掉落 1 件；持有重複秘寶直接升級，滿 3 格抽到新秘寶可選擇平替（等級直接繼承）。</p>
       </div>
     </div>
   </div>
@@ -377,31 +404,9 @@
    * 零、 音效（Web Audio 合成）與震動回饋系統
    * ============================================================================ */
 
-  const FEEDBACK_KEY = 'ci_roguelike_feedback_v1';
-  const canVibrate = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
-
-  function loadFeedbackPrefs() {
-    try {
-      const raw = localStorage.getItem(FEEDBACK_KEY);
-      if (raw) {
-        const o = JSON.parse(raw);
-        return { sound: o.sound !== false, vibrate: o.vibrate !== false };
-      }
-    } catch (e) {}
-    return { sound: true, vibrate: true };
-  }
-  function saveFeedbackPrefs() {
-    try {
-      localStorage.setItem(FEEDBACK_KEY, JSON.stringify({
-        sound: feedbackState.soundEnabled, vibrate: feedbackState.vibrateEnabled
-      }));
-    } catch (e) {}
-  }
-
-  const _prefs = loadFeedbackPrefs();
   const feedbackState = {
-    soundEnabled: _prefs.sound,
-    vibrateEnabled: _prefs.vibrate,
+    soundEnabled: true,
+    vibrateEnabled: true,
     ctx: null,
     lastSfxAt: {},
     lastVibAt: 0
@@ -425,7 +430,8 @@
   }
 
   function triggerHaptic(pattern, minGapMs = 70) {
-    if (!feedbackState.vibrateEnabled || !canVibrate) return;
+    if (!feedbackState.vibrateEnabled) return;
+    if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
     const now = performance.now();
     if (now - feedbackState.lastVibAt < minGapMs) return;
     feedbackState.lastVibAt = now;
@@ -528,26 +534,18 @@
   }
 
   function syncFeedbackButtons() {
-    ['toggleSoundBtn', 'startSoundBtn'].forEach(id => {
+    ['toggleSoundBtn', 'startSoundBtn', 'pauseSoundBtn'].forEach(id => {
       const btn = document.getElementById(id);
       if (btn) {
         btn.textContent = feedbackState.soundEnabled ? '🔊 音效' : '🔇 靜音';
         btn.classList.toggle('opacity-60', !feedbackState.soundEnabled);
       }
     });
-    ['toggleVibrateBtn', 'startVibrateBtn'].forEach(id => {
+    ['toggleVibrateBtn', 'startVibrateBtn', 'pauseVibrateBtn'].forEach(id => {
       const btn = document.getElementById(id);
       if (btn) {
-        if (!canVibrate) {
-          // iPhone Safari 等不支援震動 API 的裝置
-          btn.textContent = '📵 無震動';
-          btn.title = '此瀏覽器不支援網頁震動（iPhone Safari 不支援，Android Chrome 才有）';
-          btn.classList.add('opacity-50');
-          btn.disabled = true;
-        } else {
-          btn.textContent = feedbackState.vibrateEnabled ? '📳 震動' : '📴 無震';
-          btn.classList.toggle('opacity-60', !feedbackState.vibrateEnabled);
-        }
+        btn.textContent = feedbackState.vibrateEnabled ? '📳 震動' : '📴 無震';
+        btn.classList.toggle('opacity-60', !feedbackState.vibrateEnabled);
       }
     });
   }
@@ -580,14 +578,14 @@
   ];
 
   const WORD_CARDS = [
-    { id: 'da_jiang', name: '江海寄餘生', short: '江海', rarity: 2, tags: ['江海'], type: 'wave', fx: 'wave_crest', cd: 1.85, dmg: 50, radius: 40, waveLife: 0.78, knockback: 220, color: '#2c7a7b', src: '蘇軾〈臨江仙·夜歸臨皋〉', desc: '朝最近敵向推出一道江水浪頭，擊退並沖刷路徑敵人。' },
+    { id: 'da_jiang', name: '江海寄餘生', short: '江海', rarity: 2, tags: ['江海'], type: 'wave', fx: 'wave_crest', cd: 1.95, dmg: 44, radius: 36, waveLife: 0.75, knockback: 220, color: '#2c7a7b', src: '蘇軾〈臨江仙·夜歸臨皋〉', desc: '朝最近敵向推出一道江水浪頭，擊退並沖刷路徑敵人。' },
     { id: 'que_yue', name: '缺月掛疏桐', short: '缺月', rarity: 1, tags: ['明月', '孤舟'], type: 'projectile', fx: 'crescent', cd: 1.15, dmg: 29, speed: 440, pierce: 2, color: '#c59b27', src: '蘇軾〈卜算子·黃州定慧院寓居作〉', desc: '射出清冷穿透月光波，3級改為雙發月光。' },
     { id: 'qian_li', name: '千里共嬋娟', short: '嬋娟', rarity: 3, tags: ['明月', '江海'], type: 'moon_domain', fx: 'moon_halo', cd: 2.95, dmg: 48, radius: 118, duration: 2.9, color: '#d69e2e', src: '蘇軾〈水調歌頭·明月幾時有〉', desc: '展開隨身月華光環周期震盪，並微幅縮減全冷卻。' },
     { id: 'leng_leng', name: '冷冷清清', short: '冷清', rarity: 2, tags: ['離愁', '杯酒'], type: 'zone', fx: 'sorrow_mist', cd: 2.85, dmg: 22, radius: 78, duration: 3.2, color: '#553c9a', src: '李清照〈聲聲慢·尋尋覓覓〉', desc: '在敵群處生成霜愁寒域，減速並持續造成離愁DOT。' },
     { id: 'lv_fei', name: '梧桐更兼細雨', short: '細雨', rarity: 1, tags: ['風雨', '離愁'], type: 'dot_dart', fx: 'rain_needle', cd: 1.12, dmg: 18, dotDmg: 19, dotDur: 3.0, speed: 410, color: '#805ad5', src: '李清照〈聲聲慢·尋尋覓覓〉', desc: '射出細雨墨彈，命中附加離愁持續掉血。' },
     { id: 'jian_bu_duan', name: '執手相看淚眼', short: '執手', rarity: 3, tags: ['離愁', '孤舟'], type: 'tether', fx: 'silk_vortex', cd: 2.50, dmg: 30, dotDmg: 32, radius: 108, color: '#6b46c1', src: '柳永〈雨霖鈴·寒蟬淒切〉', desc: '以墨絲將小範圍敵群向中心聚攏並擴散 DOT。' },
     { id: 'zui_li', name: '把吳鉤看了', short: '吳鉤', rarity: 2, tags: ['金戈'], type: 'slash', fx: 'blade_arc', cd: 1.38, dmg: 52, radius: 82, color: '#b33a2b', src: '辛棄疾〈水龍吟·登建康賞心亭〉', desc: '向前方揮出赤紅劍氣劈砍近身敵群。' },
-    { id: 'chui_jiao', name: '怒髮衝冠', short: '衝冠', rarity: 1, tags: ['金戈', '風雨'], type: 'nova', fx: 'ink_shock', cd: 1.75, dmg: 38, radius: 90, knockback: 185, color: '#c53030', src: '岳飛〈滿江紅·怒髮衝冠〉', desc: '怒髮衝冠，迸發近身震波，震退貼身宦官。' },
+    { id: 'chui_jiao', name: '怒髮衝冠', short: '衝冠', rarity: 1, tags: ['金戈', '風雨'], type: 'nova', fx: 'ink_shock', cd: 1.85, dmg: 34, radius: 82, knockback: 185, color: '#c53030', src: '岳飛〈滿江紅·怒髮衝冠〉', desc: '怒髮衝冠，迸發近身震波，震退貼身宦官。' },
     { id: 'qi_tun', name: '氣吞萬里如虎', short: '如虎', rarity: 3, tags: ['金戈', '江海'], type: 'tiger_charge', fx: 'tiger_wave', cd: 2.75, dmg: 82, radius: 48, waveLife: 0.80, color: '#9b2c2c', src: '辛棄疾〈永遇樂·千古江山〉', desc: '猛虎鐵騎衝擊波橫掃前方，3級斬殺縮短全冷卻。' },
     { id: 'jin_ge', name: '金戈鐵馬', short: '鐵馬', rarity: 1, tags: ['金戈', '霜雪'], type: 'projectile', fx: 'iron_lance', cd: 1.35, dmg: 26, speed: 520, pierce: 4, color: '#9b2c2c', src: '辛棄疾〈永遇樂·千古江山〉', desc: '射出高速鐵槍，穿透多名敵人。' },
     { id: 'yang_liu', name: '楊柳岸曉風殘月', short: '殘月', rarity: 2, tags: ['明月', '孤舟'], type: 'orbit', fx: 'orbit_moon', cd: 0.20, dmg: 24, orbitRadius: 70, color: '#c59b27', src: '柳永〈雨霖鈴·寒蟬淒切〉', desc: '召喚殘月繞身旋轉切割近身敵人。' },
@@ -616,7 +614,7 @@
       appearanceDesc: '高頂雙層東坡巾・青衫廣袖・腰懸赤紅酒葫蘆',
       signatureCardId: 'da_jiang', initTags: { '江海': 1, '杯酒': 1 },
       passiveName: '曠達', passiveDesc: '觸發【杯酒】時移速 +20%（2.5s）。',
-      color: '#236b6c', robeTrim: '#d97706', speed: 200, pickupRange: 78
+      color: '#236b6c', robeTrim: '#d97706', speed: 195, pickupRange: 75
     },
     {
       id: 'liqingzhao', titleLabel: '號', name: '李清照', title: '易安', prop: 'hairpin',
@@ -650,7 +648,7 @@
       id: 'yuefei', titleLabel: '諡', name: '岳飛', title: '武穆', prop: 'spear',
       appearanceDesc: '銀盔朱纓帥字旗・魚鱗明光重鎧・手持丈八瀝泉槍',
       signatureCardId: 'chui_jiao', initTags: { '金戈': 1, '風雨': 1 },
-      passiveName: '精忠', passiveDesc: '全傷害常駐 +10%；受創後 4 秒內再 +35%，且無敵時間多 0.8 秒。',
+      passiveName: '精忠', passiveDesc: '受創後 4 秒內全傷害 +35%。',
       color: '#7f1d1d', robeTrim: '#e2e8f0', speed: 198, pickupRange: 76
     }
   ];
@@ -695,13 +693,21 @@
       name: '武穆精忠旗',
       icon: '🚩',
       color: '#2f855a',
-      desc: '生命上限 +1（首獲回 1 命），對首領傷害 +22%/級',
+      desc: '生命上限 +1（每級+1），對首領傷害 +22%/級',
       statText: (lv) => `血上限 +${lv}｜對王傷 +${lv * 22}%`
+    },
+    {
+      id: 'relic_qin',
+      name: '焦尾焦桐琴',
+      icon: '🪕',
+      color: '#d97706',
+      desc: '經驗獲取 +20%/級，每 8 秒奏響清心曲震退周圍敵人並有 35% 機率回 1 命',
+      statText: (lv) => `經驗 +${lv * 20}%｜8s清心曲(Lv.${lv})`
     }
   ];
 
   const BOSS_TEMPLATES = [
-    { name: '傳旨內相・魏公公', baseHp: 750, radius: 34, speed: 78, color: '#4a1c40', style: 'decree', atkCd: 5.0 },
+    { name: '傳旨內相・魏公公', baseHp: 950, radius: 34, speed: 78, color: '#4a1c40', style: 'decree', atkCd: 4.8 },
     { name: '東廠提督・曹督主', baseHp: 1650, radius: 32, speed: 105, color: '#1a202c', style: 'dash_dagger', atkCd: 4.2 },
     { name: '司禮監秉筆・王大伴', baseHp: 2600, radius: 40, speed: 72, color: '#742a2a', style: 'heavy_ink', atkCd: 5.2 },
     { name: '九千歲・權閹首領', baseHp: 3800, radius: 44, speed: 92, color: '#553c9a', style: 'supreme', atkCd: 4.0 }
@@ -739,9 +745,7 @@
   };
 
   function getExpNeeded(level) {
-    // 前期維持線性（升級節奏不變），後期加入緩升項，避免後段等級與傷害無限膨脹
-    const l = level - 1;
-    return Math.round(30 + 15 * l + 0.6 * Math.pow(l, 1.55));
+    return 30 + 15 * (level - 1);
   }
 
   function createNewRun(poetId) {
@@ -759,7 +763,6 @@
       damageByCard,
       damageTakenCount: 0,
       healsCount: 0,
-      maxHealsPerRun: 3,
       enemyKillBreakdown: {},
 
       level: 1,
@@ -807,13 +810,14 @@
         hasteTimer: 0,
         wineTrailTimer: 0,
         iceTrailTimer: 0,
-        orbitAngle: 0,
-        tigerCdTimer: 0
+        orbitAngle: 0
       },
 
       slots: [{ cardId: sigCard.id, level: 1, timer: 0.35, maxCd: sigCard.cd }],
-      relics: [], // 最多 3 件王關秘寶：{ id, level }
+      relics: [], // 最多 3 件王關秘寶：{ id, level }，總共 6 種隨機掉落
+      pendingRelicId: null,
       relicMirrorTimer: 5.0,
+      relicQinTimer: 8.0,
       synergyBoosts: {},
       imageryCounts: {},
       activeSynergies: {},
@@ -852,12 +856,10 @@
         seaTide: 4.8,
         ironCavalry: 3.6,
         lonelySlash: 2.4,
-        castCounter: 0,
-        galeTick: 0
+        castCounter: 0
       }
     };
 
-    if (poet.id === 'yuefei') r.player.atkBonus += 0.10;   // 精忠常駐加成
     recalcSynergies(r, true);
     return r;
   }
@@ -1042,20 +1044,14 @@
 
   function restorePlayerLife(r, sourceLabel) {
     const p = r.player;
-    if (r.healsCount >= r.maxHealsPerRun) {
-      r.xp += 15;
-      addFloatText(p.x, p.y - 26, '回血上限・經驗 +15', '#c59b27');
-      checkLevelUpTrigger(r);
-      return;
-    }
     if (p.lives < p.maxLives) {
       p.lives += 1;
       r.healsCount += 1;
       addFloatText(p.x, p.y - 28, `${sourceLabel} +1命`, '#2f855a');
       spawnParticles(r, p.x, p.y, '#2f855a', 10, 95, 3.8, 0.38, 'spark');
     } else {
-      r.xp += 15;
-      addFloatText(p.x, p.y - 28, '滿血・經驗 +15', '#c59b27');
+      r.xp += 20;
+      addFloatText(p.x, p.y - 28, '滿血・經驗 +20', '#c59b27');
       checkLevelUpTrigger(r);
     }
   }
@@ -1310,6 +1306,7 @@
       openLevelUpModal();
     } else {
       document.getElementById('levelUpModal').classList.add('hidden');
+    document.getElementById('relicModal').classList.add('hidden');
       gameState = 'PLAYING';
       lastTimestamp = performance.now();
     }
@@ -1340,21 +1337,16 @@
     return '無盡敵潮持續強化！';
   }
 
-  // 敵人血量曲線：前 10 波線性成長，之後每波再 ×1.07，使無盡後段不被玩家增傷線性碾壓
-  function getEnemyHpScale(w) {
-    const linear = 1 + 0.23 * (w - 1);
-    return w > 10 ? linear * Math.pow(1.07, w - 10) : linear;
-  }
-
   function spawnEnemyForWave(r) {
     const w = r.wave;
+    const endlessExtra = Math.max(0, w - 10) * 0.12;
     const earlyEase = w === 1 ? 0.78 : (w === 2 ? 0.90 : 1.0);
-    const hpScale = getEnemyHpScale(w) * earlyEase;
+    const hpScale = (1 + 0.23 * (w - 1) + endlessExtra) * earlyEase;
     const spdScale = 1 + Math.min(0.65, (w - 1) * 0.03);
 
     const types = ['xiaohuangmen'];
     if (w >= 2) types.push('penghe', 'zhangyin');
-    if (w >= 3) types.push('dongchang');
+    if (w >= 3) types.push('dongchang', 'dongchang');
     if (w >= 4) types.push('tideng');
     if (w >= 5) types.push('zhihu');
     if (w >= 6) types.push('daidao');
@@ -1369,7 +1361,7 @@
       xiaohuangmen: { name: '小黃門', hp: 24, speed: 78, radius: 13, color: '#4a5568', kbResist: 0, xp: 2, atkCd: 3.0 },
       penghe:       { name: '捧盒內侍', hp: 18, speed: 128, radius: 11, color: '#2b6cb0', kbResist: 0, xp: 2, atkCd: 3.0 },
       zhangyin:     { name: '司禮掌印太監', hp: 96, speed: 54, radius: 21, color: '#553c9a', kbResist: 0.75, xp: 5, atkCd: 3.0 },
-      dongchang:    { name: '東廠番子', hp: 34, speed: 72, radius: 13, color: '#1a202c', kbResist: 0.1, xp: 3, atkCd: 3.2 },
+      dongchang:    { name: '東廠番子', hp: 34, speed: 72, radius: 13, color: '#1a202c', kbResist: 0.1, xp: 3, atkCd: 2.6 },
       tideng:       { name: '提燈夜巡太監', hp: 56, speed: 66, radius: 15, color: '#b7791f', kbResist: 0.2, xp: 4, atkCd: 4.2 },
       zhihu:        { name: '司設房擲壺內侍', hp: 44, speed: 68, radius: 14, color: '#9c4221', kbResist: 0.15, xp: 4, atkCd: 3.6 },
       daidao:       { name: '御前帶刀侍衛', hp: 62, speed: 82, radius: 15, color: '#9b2c2c', kbResist: 0.3, xp: 4, atkCd: 3.4 },
@@ -1393,7 +1385,7 @@
   function spawnBossForWave(r) {
     const bossIdx = (Math.floor(r.wave / 3) - 1) % BOSS_TEMPLATES.length;
     const tpl = BOSS_TEMPLATES[bossIdx];
-    const hpMult = (1 + 0.30 * Math.max(0, r.wave - 3)) * (r.wave > 10 ? Math.pow(1.07, r.wave - 10) : 1);
+    const hpMult = 1 + 0.22 * Math.max(0, r.wave - 3);
     const maxHp = Math.round(tpl.baseHp * hpMult);
     const angle = Math.random() * Math.PI * 2;
 
@@ -1580,11 +1572,7 @@
 
     const tigerSlot = r.slots.find(s => s.cardId === 'qi_tun');
     if (tigerSlot && tigerSlot.level >= 3) {
-      // 每 0.25 秒最多縮短一次，避免群怪連殺時所有詞句冷卻被瞬間清空
-      if (r.player.tigerCdTimer <= 0) {
-        r.player.tigerCdTimer = 0.25;
-        r.slots.forEach(sl => { if (sl.cardId !== 'yi_suo') sl.timer = Math.max(0, sl.timer - 0.2); });
-      }
+      r.slots.forEach(sl => { sl.timer = Math.max(0, sl.timer - 0.2); });
     }
 
     if (r.poet.id === 'xinqiji') {
@@ -1643,11 +1631,8 @@
     if (enemy.isBoss) {
       playSfx('boss_kill');
       triggerHaptic([55, 35, 85], 220);
-      // 王關擊殺必定掉落特殊秘寶（若已滿 3 種，則從已持有的 3 種中隨機掉落以供無限升級）
-      const candRelics = r.relics.length >= 3
-        ? BOSS_RELICS.filter(br => r.relics.some(owned => owned.id === br.id))
-        : BOSS_RELICS;
-      const pickedRelic = candRelics[Math.floor(Math.random() * candRelics.length)];
+      // 王關擊殺從全部 6 件首領秘寶中完全隨機掉落 1 件（重複則升級，滿 3 欄可平替）
+      const pickedRelic = BOSS_RELICS[Math.floor(Math.random() * BOSS_RELICS.length)];
       r.pickups.push({
         kind: 'boss_relic',
         relicId: pickedRelic.id,
@@ -1657,11 +1642,15 @@
       });
       // 額外附帶參湯補給
       r.pickups.push({ kind: 'soup', x: enemy.x + 18, y: enemy.y + 8, radius: 11 });
-    } else if (Math.random() < 0.018) {
-      r.pickups.push({ kind: 'soup', x: enemy.x + 10, y: enemy.y, radius: 11 });
-    } else if (Math.random() < 0.022) {
-      const extraPool = ['magnet', 'mirror', 'ink_ingot'];
-      r.pickups.push({ kind: extraPool[Math.floor(Math.random() * extraPool.length)], x: enemy.x - 10, y: enemy.y, radius: 11 });
+    } else {
+      // 小怪掉落回血參湯（低機率，殘血時略微提高一點點以防後期難繃）
+      const soupChance = r.player.lives < r.player.maxLives ? 0.028 : 0.016;
+      if (Math.random() < soupChance) {
+        r.pickups.push({ kind: 'soup', x: enemy.x + 10, y: enemy.y, radius: 11 });
+      } else if (Math.random() < 0.022) {
+        const extraPool = ['magnet', 'mirror', 'ink_ingot'];
+        r.pickups.push({ kind: extraPool[Math.floor(Math.random() * extraPool.length)], x: enemy.x - 10, y: enemy.y, radius: 11 });
+      }
     }
   }
 
@@ -2055,7 +2044,6 @@
     if (p.yanBuffTimer > 0) p.yanBuffTimer -= dt;
     if (p.yueBuffTimer > 0) p.yueBuffTimer -= dt;
     if (p.hasteTimer > 0) p.hasteTimer -= dt;
-    if (p.tigerCdTimer > 0) p.tigerCdTimer -= dt;
 
     if (run.poet.id === 'xinqiji' && p.xinCombo > 0) {
       p.xinNoKillTimer += dt;
@@ -2215,12 +2203,7 @@
     }
 
     if (r.activeSynergies['風雨'] >= 6) {
-      // 狂風領域：每 0.2 秒跳一次傷害（原本逐幀結算，傷害與音效會隨幀率暴增）
-      r.synergyTimers.galeTick -= dt;
-      if (r.synergyTimers.galeTick <= 0) {
-        r.synergyTimers.galeTick = 0.2;
-        damageEnemiesInCircle(r, p.x, p.y, 82 * areaMult, 14 * getAtkMult(r), 40, ['風雨'], null);
-      }
+      damageEnemiesInCircle(r, p.x, p.y, 82 * areaMult, 12 * getAtkMult(r) * dt * 6, 70 * dt * 8, ['風雨'], null);
     }
 
     if (r.activeSynergies['明月'] >= 4) {
@@ -2303,6 +2286,21 @@
         damageEnemiesInCircle(r, p.x, p.y, rad, 60 * mirrorLv * getAtkMult(r), 240, ['明月'], null);
       }
     }
+
+    const qinLv = getRelicLv(r, 'relic_qin');
+    if (qinLv > 0) {
+      r.relicQinTimer -= dt;
+      if (r.relicQinTimer <= 0) {
+        r.relicQinTimer = 8.0;
+        const rad = 185 * areaMult;
+        spawnBeam(r, { type: 'nova', x: p.x, y: p.y, radius: rad, color: '#d97706', life: 0.42 });
+        spawnParticles(r, p.x, p.y, '#d97706', 10, 140, 3.8, 0.36, 'spark');
+        damageEnemiesInCircle(r, p.x, p.y, rad, 45 * qinLv * getAtkMult(r), 220, ['明月', '風雨'], null);
+        if (p.lives < p.maxLives && Math.random() < 0.35) {
+          restorePlayerLife(r, '焦尾清心曲');
+        }
+      }
+    }
   }
 
   function updateWaveAndSpawning(r, dt) {
@@ -2318,17 +2316,17 @@
       if (normalCount >= 130) r.spawnPausedByCap = true;
       else if (normalCount <= 110) r.spawnPausedByCap = false;
 
-      // 每秒生成量：平滑成長（原本每 5 波會突然翻倍）。fractional 累積，與幀率無關
-      const w = r.wave;
-      const spawnRate = w <= 3 ? [1.3, 1.45, 1.65][w - 1] : Math.min(12, 1.65 + (w - 3) * 0.45);
-      r.spawnAccum = (r.spawnAccum || 0) + spawnRate * dt;
-      if (r.spawnPausedByCap) {
-        r.spawnAccum = Math.min(r.spawnAccum, 1);
-      } else {
-        while (r.spawnAccum >= 1) {
-          r.spawnAccum -= 1;
-          const cur = r.enemies.filter(e => !e.isBoss && e.hp > 0).length;
-          if (cur < 130) spawnEnemyForWave(r);
+      const spawnInterval = r.wave <= 3 ? Math.max(0.55, 0.85 - r.wave * 0.08) : Math.max(0.22, 1.05 - r.wave * 0.065);
+      r.spawnTimer -= dt;
+      if (r.spawnTimer <= 0) {
+        r.spawnTimer = spawnInterval;
+        if (!r.spawnPausedByCap) {
+          const densityBonus = r.wave >= 5 ? Math.floor((r.wave - 5) / 5) + 1 : 0;
+          const batch = 1 + densityBonus;
+          for (let b = 0; b < batch; b++) {
+            const cur = r.enemies.filter(e => !e.isBoss && e.hp > 0).length;
+            if (cur < 130) spawnEnemyForWave(r);
+          }
         }
       }
 
@@ -2521,7 +2519,7 @@
         if (e.atkTimer <= 0 && dist < 440) {
           e.atkTimer = e.atkCd;
           const ang = Math.atan2(p.y - e.y, p.x - e.x);
-          r.enemyProjectiles.push({ x: e.x, y: e.y, vx: Math.cos(ang) * 215, vy: Math.sin(ang) * 215, radius: 5, life: 2.6, color: '#1a202c' });
+          r.enemyProjectiles.push({ x: e.x, y: e.y, vx: Math.cos(ang) * 240, vy: Math.sin(ang) * 240, radius: 5, life: 2.6, color: '#1a202c' });
         }
       } else if (e.kind === 'tideng') {
         e.x += nx * e.speed * moveMult * dt;
@@ -2592,9 +2590,7 @@
     if (boss.style === 'decree') {
       const rad = 78 * rageMult;
       r.zones.push({ kind: 'enemy_meteor', x: p.x, y: p.y, radius: rad, life: 1.2, maxLife: 1.2 });
-      // 半血前為 3 向扇形，狂暴後才擴成 5 向（讓第一個首領更好上手）
-      const fan = boss.enraged ? 2 : 1;
-      for (let k = -fan; k <= fan; k++) {
+      for (let k = -2; k <= 2; k++) {
         const ang = baseAng + k * 0.22;
         r.enemyProjectiles.push({ x: boss.x, y: boss.y, vx: Math.cos(ang) * 235, vy: Math.sin(ang) * 235, radius: 6, life: 3.0, color: '#702459' });
       }
@@ -2661,7 +2657,7 @@
     p.lives -= 1;
     r.damageTakenCount += 1;
     if (r.poet.id === 'yuefei') p.yueBuffTimer = 4.0;
-    p.invulnTimer = r.poet.id === 'yuefei' ? 2.8 : 2.0;   // 岳飛「精忠」：受創後多 0.8 秒無敵
+    p.invulnTimer = 2.0;
     triggerScreenShake(r, 0.3, 7);
     playSfx('hurt');
     triggerHaptic([80, 45, 90], 200);
@@ -2685,12 +2681,10 @@
 
   function updatePickups(r, dt) {
     const p = r.player;
-    const zhuSlot = r.slots.find(s => s.cardId === 'zhu_zhang');
-    const pickRange = p.pickupRange + (zhuSlot ? (zhuSlot.level === 1 ? 15 : (zhuSlot.level === 2 ? 25 : 35)) : 0);
     for (let i = r.pickups.length - 1; i >= 0; i--) {
       const item = r.pickups[i];
       const d = Math.hypot(p.x - item.x, p.y - item.y);
-      if (item.magnetized || d <= pickRange) {
+      if (item.magnetized || d <= p.pickupRange) {
         const ang = Math.atan2(p.y - item.y, p.x - item.x);
         const spd = item.magnetized ? 540 : 340;
         item.x += Math.cos(ang) * spd * dt;
@@ -2707,7 +2701,8 @@
     const p = r.player;
     if (item.kind === 'xp') {
       const earlyXpMult = r.wave === 1 ? 2.4 : (r.wave === 2 ? 2.0 : (r.wave === 3 ? 1.7 : 1.0));
-      r.xp += Math.round(item.value * earlyXpMult);
+      const qinXpMult = 1 + getRelicLv(r, 'relic_qin') * 0.20;
+      r.xp += Math.round(item.value * earlyXpMult * qinXpMult);
       playSfx('xp');
       checkLevelUpTrigger(r);
     } else if (item.kind === 'soup') {
@@ -2729,31 +2724,107 @@
       spawnParticles(r, p.x, p.y, '#553c9a', 8, 110, 3.4, 0.3, 'spark');
     } else if (item.kind === 'boss_relic') {
       const meta = BOSS_RELICS.find(br => br.id === item.relicId) || BOSS_RELICS[0];
-      let owned = r.relics.find(x => x.id === meta.id);
+      const owned = r.relics.find(x => x.id === meta.id);
       if (owned) {
+        // 拿到重複秘寶 -> 直接升級！
         owned.level += 1;
+        applyRelicInstantDelta(r, meta.id, 1);
+        announceRelicGain(r, meta, owned.level, '重複共鳴升級');
       } else if (r.relics.length < 3) {
-        owned = { id: meta.id, level: 1 };
-        r.relics.push(owned);
+        // 未滿 3 格 -> 直接收入秘寶欄（Lv.1）
+        const newSlot = { id: meta.id, level: 1 };
+        r.relics.push(newSlot);
+        applyRelicInstantDelta(r, meta.id, 1);
+        announceRelicGain(r, meta, 1, '秘寶覺醒');
       } else {
-        owned = r.relics[0];
-        owned.level += 1;
+        // 已滿 3 格且獲得不同秘寶 -> 彈出替換視窗，選擇替換則「等級直接平替過去」
+        openRelicReplaceModal(r, meta);
       }
-      // 立即生效型秘寶屬性（血上限 / 拾取範圍）
-      if (meta.id === 'relic_banner') {
-        p.maxLives += 1;
-        p.lives = Math.min(p.maxLives, p.lives + 1);
-      } else if (meta.id === 'relic_mirror') {
-        p.basePickupRange += 25;
-        p.pickupRange += 25;
-      }
-      spawnBeam(r, { type: 'nova', x: p.x, y: p.y, radius: 180, color: meta.color, life: 0.48 });
-      spawnParticles(r, p.x, p.y, meta.color, 18, 175, 4.5, 0.45, 'spark');
-      addFloatText(p.x, p.y - 34, `獲得秘寶【${meta.name}】Lv.${owned.level}`, meta.color);
-      playSfx('pickup');
-      triggerHaptic([30, 25, 50], 140);
-      pushCenterBanner(`👑 秘寶覺醒：【${meta.name}】Lv.${owned.level}（${meta.statText(owned.level)}）`, 'dual');
     }
+  }
+
+  function applyRelicInstantDelta(r, relicId, deltaLv) {
+    const p = r.player;
+    if (relicId === 'relic_banner') {
+      p.maxLives = Math.max(3, p.maxLives + deltaLv);
+      if (deltaLv > 0) {
+        p.lives = Math.min(p.maxLives, p.lives + deltaLv);
+      } else {
+        p.lives = Math.min(p.maxLives, p.lives);
+      }
+    } else if (relicId === 'relic_mirror') {
+      p.basePickupRange = Math.max(40, p.basePickupRange + 25 * deltaLv);
+      p.pickupRange = Math.max(40, p.pickupRange + 25 * deltaLv);
+    }
+  }
+
+  function announceRelicGain(r, meta, lv, label = '秘寶覺醒') {
+    const p = r.player;
+    spawnBeam(r, { type: 'nova', x: p.x, y: p.y, radius: 180, color: meta.color, life: 0.48 });
+    spawnParticles(r, p.x, p.y, meta.color, 18, 175, 4.5, 0.45, 'spark');
+    addFloatText(p.x, p.y - 34, `${label}【${meta.name}】Lv.${lv}`, meta.color);
+    playSfx('pickup');
+    triggerHaptic([30, 25, 50], 140);
+    pushCenterBanner(`👑 ${label}：【${meta.name}】Lv.${lv}（${meta.statText(lv)}）`, 'dual');
+  }
+
+  function openRelicReplaceModal(r, newMeta) {
+    r.pendingRelicId = newMeta.id;
+    gameState = 'RELIC_CHOICE';
+    playSfx('levelup');
+    triggerHaptic([30, 30, 45], 160);
+
+    const previewEl = document.getElementById('newRelicPreviewCard');
+    previewEl.innerHTML = `
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl">${newMeta.icon}</span>
+        <div>
+          <div class="text-sm font-black text-stone-900">新秘寶：【${newMeta.name}】</div>
+          <div class="text-xs text-stone-700 mt-0.5">${newMeta.desc}</div>
+        </div>
+      </div>
+    `;
+
+    const grid = document.getElementById('relicReplaceGrid');
+    grid.innerHTML = '';
+    r.relics.forEach((owned, idx) => {
+      const oldMeta = BOSS_RELICS.find(br => br.id === owned.id) || BOSS_RELICS[0];
+      const card = document.createElement('button');
+      card.className = 'ink-card rounded-xl p-3 text-left hover:border-[#b33a2b] flex flex-col justify-between gap-1.5';
+      card.innerHTML = `
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-base">${oldMeta.icon}</span>
+            <span class="px-1.5 py-0.5 rounded bg-stone-800 text-amber-200 text-[10px] font-black">Lv.${owned.level} → 平替繼承</span>
+          </div>
+          <div class="font-black text-sm text-stone-900 mt-1">${oldMeta.name}</div>
+          <div class="text-[11px] text-stone-600 mt-0.5">${oldMeta.statText(owned.level)}</div>
+        </div>
+        <div class="pt-1.5 border-t border-stone-300 text-[11px] font-bold text-[#b33a2b]">
+          替換後：${newMeta.name} Lv.${owned.level}
+        </div>
+      `;
+      card.addEventListener('click', () => {
+        const inheritedLv = owned.level;
+        // 扣除舊秘寶的即時屬性，加上新秘寶同等級的即時屬性（等級平替！）
+        applyRelicInstantDelta(r, oldMeta.id, -inheritedLv);
+        r.relics[idx] = { id: newMeta.id, level: inheritedLv };
+        applyRelicInstantDelta(r, newMeta.id, inheritedLv);
+        r.pendingRelicId = null;
+        document.getElementById('relicModal').classList.add('hidden');
+        announceRelicGain(r, newMeta, inheritedLv, `平替至 Lv.${inheritedLv}`);
+        updateHud();
+        if (r.pendingLevelUps > 0) {
+          openLevelUpModal();
+        } else {
+          gameState = 'PLAYING';
+          lastTimestamp = performance.now();
+        }
+      });
+      grid.appendChild(card);
+    });
+
+    document.getElementById('relicModal').classList.remove('hidden');
   }
 
   function spawnBeam(r, obj) { r.beams.push({ ...obj, maxLife: obj.life }); }
@@ -3911,7 +3982,7 @@
       boss: 'bg-[#b33a2b]/95 text-white border-red-300'
     };
     div.style.marginTop = `${container.children.length * 34}px`;
-    div.className = `animate-scroll-banner fixed top-32 sm:top-20 left-1/2 border rounded-xl px-3.5 py-1 text-xs font-black shadow-xl z-20 whitespace-nowrap max-w-[90vw] truncate ${styles[kind] || styles.wave}`;
+    div.className = `animate-scroll-banner fixed top-20 left-1/2 border rounded-xl px-3.5 py-1 text-xs font-black shadow-xl z-20 whitespace-nowrap max-w-[90vw] truncate ${styles[kind] || styles.wave}`;
     div.textContent = text;
     container.appendChild(div);
     setTimeout(() => { if (div.parentNode) div.parentNode.removeChild(div); }, 3500);
@@ -4140,7 +4211,7 @@
     document.getElementById('endTotalDmgText').textContent = Math.round(run.totalDamage).toLocaleString();
 
     document.getElementById('endStatsExtra').innerHTML =
-      `詞人：<strong>${run.poet.name}</strong> ｜ 受創：<strong>${run.damageTakenCount} 次</strong> ｜ 回血：<strong>${run.healsCount}/3</strong>`;
+      `詞人：<strong>${run.poet.name}</strong> ｜ 受創：<strong>${run.damageTakenCount} 次</strong> ｜ 回血：<strong>${run.healsCount} 次</strong>`;
 
     const totalD = Math.max(1, run.totalDamage);
     const sortedDmg = Object.entries(run.damageByCard).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
@@ -4236,7 +4307,7 @@
     window.addEventListener('pointerdown', unlock, { once: true });
     window.addEventListener('keydown', unlock, { once: true });
 
-    ['toggleSoundBtn', 'startSoundBtn'].forEach(id => {
+    ['toggleSoundBtn', 'startSoundBtn', 'pauseSoundBtn'].forEach(id => {
       const btn = document.getElementById(id);
       if (btn && !btn.dataset.bound) {
         btn.dataset.bound = '1';
@@ -4247,12 +4318,11 @@
             ensureAudioContext();
             playSfx('click');
           }
-          saveFeedbackPrefs();
           syncFeedbackButtons();
         });
       }
     });
-    ['toggleVibrateBtn', 'startVibrateBtn'].forEach(id => {
+    ['toggleVibrateBtn', 'startVibrateBtn', 'pauseVibrateBtn'].forEach(id => {
       const btn = document.getElementById(id);
       if (btn && !btn.dataset.bound) {
         btn.dataset.bound = '1';
@@ -4262,7 +4332,6 @@
           if (feedbackState.vibrateEnabled) {
             triggerHaptic(25, 0);
           }
-          saveFeedbackPrefs();
           syncFeedbackButtons();
         });
       }
@@ -4336,6 +4405,7 @@
     document.getElementById('pauseModal').classList.add('hidden');
     document.getElementById('gameOverModal').classList.add('hidden');
     document.getElementById('levelUpModal').classList.add('hidden');
+    document.getElementById('relicModal').classList.add('hidden');
     document.getElementById('synergyDrawer').classList.add('hidden');
     drawerAutoPaused = false;
     document.getElementById('hudLayer').classList.remove('hidden');
@@ -4520,6 +4590,20 @@
     renderUpgradeOptions(rollUpgradeChoices(run, run.lastOfferedIds));
   });
 
+  document.getElementById('discardNewRelicBtn').addEventListener('click', () => {
+    if (!run) return;
+    run.pendingRelicId = null;
+    document.getElementById('relicModal').classList.add('hidden');
+    run.xp += 45;
+    addFloatText(run.player.x, run.player.y - 26, '秘寶化靈・經驗 +45', '#c59b27');
+    updateHud();
+    checkLevelUpTrigger(run);
+    if (run.pendingLevelUps <= 0) {
+      gameState = 'PLAYING';
+      lastTimestamp = performance.now();
+    }
+  });
+
   document.getElementById('cancelReplaceBtn').addEventListener('click', () => {
     run.pendingReplaceCard = null;
     document.getElementById('replacePanel').classList.add('hidden');
@@ -4550,21 +4634,14 @@
   });
 
   function mainLoop(timestamp) {
-    // 先排下一幀：即使某一幀發生例外，遊戲迴圈也不會就此中斷凍結
-    requestAnimationFrame(mainLoop);
-    // dt 夾在 0~0.05：lastTimestamp 由 performance.now() 設定，可能略晚於 rAF 的 timestamp 而得到負 dt
-    const dt = Math.max(0, Math.min(0.05, (timestamp - lastTimestamp) / 1000 || 0.016));
+    const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000 || 0.016);
     lastTimestamp = timestamp;
-    try {
-      updateGame(dt);
-    } catch (err) { console.error('updateGame error', err); }
-    try {
-      renderGame();
-    } catch (err) { console.error('renderGame error', err); resizeCanvas(); }
+    updateGame(dt);
+    renderGame();
+    requestAnimationFrame(mainLoop);
   }
 
   window.onload = () => {
-    bindFeedbackControls();
     renderPoetSelection();
     lastTimestamp = performance.now();
     requestAnimationFrame(mainLoop);
